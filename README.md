@@ -30,7 +30,8 @@ Production: `docker build -t passdown .`, then run it with a volume mounted at `
 | `server/billing.mjs` | Stripe Checkout + verified webhooks (no SDK) |
 | `web/` | The web app. `api.js` talks to the server, or runs everything in the browser for the demo |
 | `data/seed-recalls.json` | Starter dataset that seeds a new database and the demo |
-| `docs/` | v0 prototype and plan notes |
+| `docs/BRAND.md`, `docs/brand-tokens.json` | The brand system: principles, voice, colors, type, components |
+| `docs/` | Deploy guide and the v0 prototype |
 
 ## Configuration
 

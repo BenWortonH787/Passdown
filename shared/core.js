@@ -423,10 +423,10 @@
           // No expiry date given: reason from age. Lifespans run 6 to 10 years depending on the model.
           const age = now - madeLate, years = Math.floor(age / 12);
           if (age >= 144) add("stop", "expiry", `About ${years} years old: too old to use`, "Car seats last 6 to 10 years from the date of manufacture. This one is past any lifespan we know of.", "Don't use, sell or donate it. Cut the straps and write EXPIRED on the shell before you recycle it.");
-          else if (age >= 60) add("check", "expiry", `About ${years} years old: may be expired`, "Car seats last 6 to 10 years from the date of manufacture, depending on the model. The exact “do not use after” date is molded into the shell or printed on the label.", "Find the “do not use after” date on the seat and add it here.");
+          else if (age >= 60) add("check", "expiry", `About ${years} years old: may be expired`, "Car seats last 6 to 10 years from the date of manufacture, depending on the model. The exact “do not use after” date is molded into the shell or printed on the label.", "Find the “do not use after” date on the seat and add it above.");
           else add("ok", "expiry", `About ${years < 1 ? "a year" : years + (years === 1 ? " year" : " years")} old: should be in date`, "Car seats last 6 to 10 years from the date of manufacture. Confirm the “do not use after” date on the seat.");
         } else {
-          add("check", "expiry", "Expiry date not known", "Car seats expire, usually 6 to 10 years after they were made, because the plastic weakens and standards change.", "Find the date of manufacture or the “do not use after” date on the seat and add it here.");
+          add("check", "expiry", "Expiry date not known", "Car seats expire, usually 6 to 10 years after they were made, because the plastic weakens and standards change.", "Find the date of manufacture or the “do not use after” date on the seat and add it above.");
         }
         if (x.crash === "yes") add("stop", "history", "It has been in a crash", "NHTSA advises replacing a car seat after a moderate or severe crash, and many manufacturers say to replace it after any crash. The damage is often invisible.", "Don't use or sell it.");
         else if (x.crash === "no") add("ok", "history", "No crash reported", "The owner says the seat has never been in a crash.");
@@ -440,7 +440,7 @@
         if (madeLate != null && madeLate < CRIB_STANDARD) add("stop", "rules", "Made before the 2011 crib safety standard", "Cribs made before 28 June 2011 don't meet the current federal standard, which requires stronger slats, mattress supports and hardware. They can't legally be resold, including through consignment or thrift stores.", "Don't sell or donate it.");
         else if (madeEarly != null && madeEarly < CRIB_STANDARD) add("check", "rules", "Made around the June 2011 cut-off", "Cribs made before 28 June 2011 don't meet the current standard and can't be resold.", "Check the exact date on the label, and look for a statement that it meets 16 CFR 1219 or 1220.");
         else if (madeEarly != null) add("ok", "rules", "Made after the 2011 crib safety standard", "Cribs made after June 2011 had to meet the current federal crib standard.");
-        else add("check", "rules", "Date of manufacture not known", "Cribs made before 28 June 2011 can't legally be resold.", "Find the date on the label, on the headboard or the mattress support, and add it here.");
+        else add("check", "rules", "Date of manufacture not known", "Cribs made before 28 June 2011 can't legally be resold.", "Find the date on the label, on the headboard or the mattress support, and add it above.");
         break;
       }
       case "sleeper": {
@@ -611,11 +611,11 @@
     const lines = (arr) => arr.slice(0, 2).map((x) => x.line || x.title).join(". ") + (arr.length > 2 ? `, and ${arr.length - 2} more` : "") + ".";
     let headline, summary;
     if (verdict === "stop") {
-      headline = stops.every((x) => x.fixable) ? "Fix this before you use or sell it"
-        : stops.some((x) => x.area !== "recall") ? "Don't use or sell this" : "This looks recalled";
+      headline = stops.every((x) => x.fixable) ? "One fix before you use or sell it"
+        : stops.some((x) => x.area !== "recall") ? "Don't use or sell this one" : "This one's been recalled";
       summary = lines(stops);
     } else if (verdict === "check") {
-      headline = `Check ${checks.length} thing${checks.length === 1 ? "" : "s"} first`;
+      headline = checks.length === 1 ? "One thing to check first" : `${checks.length} things to check first`;
       summary = lines(checks);
     } else {
       headline = coverage.partial ? "No problems found so far" : "No problems found";

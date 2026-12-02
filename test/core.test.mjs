@@ -37,7 +37,7 @@ test("Expired car seat is a stop", () => {
   const r = run({ cat: "car-seat", brand: "Chicco", model: "KeyFit 30", made: "2017-02", extras: { lifeYears: "7", crash: "no", parts: "yes" } });
   assert.equal(r.verdict, "stop");
   assert.ok(r.findings.some((f) => /^Expired in Feb 2024/.test(f.title)));
-  assert.equal(r.headline, "Don't use or sell this");
+  assert.equal(r.headline, "Don't use or sell this one");
 });
 
 test("In-date car seat with known history: only recall checks can raise it", () => {
@@ -166,11 +166,11 @@ test("Report card has one row per area with a plain status", () => {
   assert.deepEqual(r.report.map((x) => x.area), ["recall", "expiry", "history"]);
   assert.equal(r.report.find((x) => x.area === "expiry").line, "About 9 years old: may be expired");
   assert.equal(r.verdict, "check");
-  assert.match(r.headline, /^Check 3 things first$/);
+  assert.equal(r.headline, "3 things to check first");
   assert.ok(r.steps.length >= 3 && r.steps.length <= 4);
   const rnp = ask("Fisher-Price Rock 'n Play", "2017-05");
   assert.deepEqual(rnp.report.map((x) => x.status), ["stop", "stop"]);
-  assert.equal(rnp.headline, "Don't use or sell this");
+  assert.equal(rnp.headline, "Don't use or sell this one");
 });
 
 test("Car seat age stands in for a missing expiry date", () => {
@@ -196,7 +196,7 @@ test("A clear result on an older item says the records are partial", () => {
 test("A fixable problem gets a fixable headline", () => {
   const r = ask("Old Navy hoodie with a drawstring");
   assert.equal(r.verdict, "stop");
-  assert.equal(r.headline, "Fix this before you use or sell it");
+  assert.equal(r.headline, "One fix before you use or sell it");
   assert.match(r.steps[0].text, /^Pull the drawstring out/);
 });
 

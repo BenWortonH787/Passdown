@@ -22,6 +22,11 @@
     const a = `width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="i-${status}"`;
     if (status === "stop") return `<svg ${a}><circle cx="12" cy="12" r="9.5"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg>`;
     if (status === "check" || status === "partial") return `<svg ${a}><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>`;
+    if (status === "ask") return `<svg ${a}><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.4a2.8 2.8 0 1 1 4.2 2.5c-.9.6-1.5 1.1-1.5 2.2M12 17.2v.3"/></svg>`;
+    if (status === "ban") return `<svg ${a}><circle cx="12" cy="12" r="9.5"/><path d="M5.5 5.5l13 13"/></svg>`;
+    if (status === "clock") return `<svg ${a}><circle cx="12" cy="12" r="9.5"/><path d="M12 6.8V12l3.4 2.2"/></svg>`;
+    if (status === "tag") return `<svg ${a}><path d="M10 4h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-8l-6-8z"/><circle cx="10" cy="12" r="1.2"/></svg>`;
+    if (status === "shield") return `<svg ${a}><path d="M12 3l7.5 3v5.5c0 4.6-3 8.2-7.5 9.5-4.5-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.3 2.3 4.2-4.6"/></svg>`;
     if (status === "info") return `<svg ${a}><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.3"/></svg>`;
     return `<svg ${a}><circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>`;
   }
@@ -92,7 +97,7 @@
         render();
       } catch (e) { toast(e.message); }
     });
-    $("#resetDemo").addEventListener("click", async () => { await api.resetDemo(); ss.set("pd-pending", null); ss.set("pd-check", null); await refreshMe(); location.hash = "#check"; render(); toast("Demo reset"); });
+    $("#resetDemo").addEventListener("click", async () => { await api.resetDemo(); ss.set("pd-pending", null); ss.set("pd-check2", null); st = blank(); await refreshMe(); location.hash = "#check"; render(); toast("Demo reset"); });
   }
   function coverageNote() {
     const c = api.meta.recalls.coverage;
@@ -127,22 +132,22 @@
       const c = result.coverage || {};
       if (c.partial) {
         const link = c.source === "NHTSA" ? P.officialLinks(result.item).find((l) => /NHTSA/.test(l.label)) : P.officialLinks(result.item)[0];
-        return `<div class="f"><p>We compared the brand and product name with ${num(api.meta.recalls.count)} recall records and found no match. Our ${c.source === "NHTSA" ? "car seat " : ""}records start in ${esc(P.monthYear(c.from))}, so an older recall could be missing.</p>${link ? `<p><a class="btn sm" href="${esc(link.url)}" target="_blank" rel="noopener">${esc(link.label)} ↗</a></p>` : ""}</div>`;
+        return `<div class="f"><p>We compared the brand and product name with ${num(api.meta.recalls.count)} recall records and found no match. Our ${c.source === "NHTSA" ? "car seat " : ""}records start in ${esc(P.monthYear(c.from))}, so an older recall could be missing.</p>${link ? `<p style="margin-top:10px"><a class="btn sm quiet" href="${esc(link.url)}" target="_blank" rel="noopener">${esc(link.label)} ↗</a></p>` : ""}</div>`;
       }
       return `<div class="f"><p>We compared the brand and product name with ${num(api.meta.recalls.count)} recall records from CPSC, NHTSA and FDA and found no match.</p></div>`;
     }
     if (row.area === "rules") return `<div class="f"><p>None of the bans or safety standards we track flags this ${esc(short)}, based on what you've told us.</p></div>`;
     return `<div class="f"><p>Nothing to flag.</p></div>`;
   }
-  function tagHtml(result, opts = {}) {
+  // The verdict card. `ask` = still collecting answers, so it stays neutral instead of warning.
+  function verdictHtml(result, opts = {}) {
     const it = result.item;
     const what = P.describe(it) + (it.made ? ` · made ${P.madeText(it.made)}` : "");
-    const st = result.verdict === "clear" ? "ok" : result.verdict;
-    return `<div class="tag v-${result.verdict}">
-      <div class="eyebrow">${esc(opts.eyebrow || P.CATS[it.cat].name)}</div>
-      <div class="verdict"><span class="vicon">${icon(st, 24)}</span><h2>${esc(result.headline)}</h2></div>
-      <p class="why">${esc(result.summary)}</p>
-      <div class="what">${esc(what)}</div>
+    const st = opts.ask ? "ask" : result.verdict === "clear" ? "ok" : result.verdict;
+    return `<div class="verdict v-${opts.ask ? "ask" : result.verdict}">
+      <div class="top"><span class="vicon">${icon(st, 30)}</span><h2>${esc(opts.ask ? opts.ask.headline : result.headline)}</h2></div>
+      <p class="why">${esc(opts.ask ? opts.ask.summary : result.summary)}</p>
+      ${opts.ask ? "" : `<div class="what">${esc(opts.eyebrow ? opts.eyebrow + " · " : "")}${esc(what)}</div>`}
       ${opts.actions ? `<div class="actions">${opts.actions}</div>` : ""}
     </div>`;
   }
@@ -150,157 +155,216 @@
     const it = result.item;
     const noteResult = { item: it, verdict: result.verdict, findings: result.findings, checkedAt: result.checkedAt };
     return `
-      <div class="panel report"><h3>What we checked</h3><div class="rows">
-        ${result.report.map((row) => `<details class="rrow s-${row.status}"${row.status === "stop" ? " open" : ""}>
-          <summary><span class="ricon" title="${STATUS_WORD[row.status]}">${icon(row.status)}</span><span class="rlabel">${esc(row.label)}<span class="sr">: ${STATUS_WORD[row.status]}</span></span><span class="rline">${esc(row.line)}</span><span class="chev"><span class="more-word">Hide</span><span class="less-word">Details</span></span></summary>
+      <section><h3 class="report-h">What we checked</h3><div class="rows">
+        ${result.report.map((row) => `<details class="rrow"${row.status === "stop" ? " open" : ""}>
+          <summary><span class="bubble b-${row.status}">${icon(row.status, 24)}</span><span class="rlabel">${esc(row.label)}<span class="sr">: ${STATUS_WORD[row.status]}</span></span><span class="rline">${esc(row.line)}</span><span class="chev"><span class="more-word">Hide</span><span class="less-word">Details</span></span></summary>
           <div class="rbody">${rowBody(row, result)}</div></details>`).join("")}
-      </div></div>
-      <div class="panel steps"><h3>What to do now</h3><ol>
+      </div></section>
+      <section class="panel steps"><h3>What to do now</h3><ol>
         ${result.steps.map((s) => { const u = P.safeUrl(s.url); return `<li><span>${esc(s.text)}${u ? ` <a href="${esc(u)}" target="_blank" rel="noopener">${esc(s.link || "Open")} ↗</a>` : ""}</span></li>`; }).join("")}
-      </ol></div>
+      </ol></section>
       <details class="more"><summary>Look it over in person (${result.checklist.length} checks)</summary><div class="mbody"><ul class="checklist">${result.checklist.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></div></details>
       ${opts.copy === false ? "" : `
-      <details class="more"><summary>Buying it? Message to send the seller</summary><div class="mbody copybox"><textarea id="msgSeller" readonly aria-label="Message to the seller">${esc(P.sellerMessage(it))}</textarea><button class="btn sm" type="button" data-copy="msgSeller">Copy message</button></div></details>
-      <details class="more"><summary>Selling it? Note to add to your listing</summary><div class="mbody copybox"><textarea id="msgListing" readonly aria-label="Note for your listing">${esc(P.listingNote(noteResult))}</textarea><button class="btn sm" type="button" data-copy="msgListing">Copy note</button></div></details>`}
+      <details class="more"><summary>Buying it? A message to send the seller</summary><div class="mbody copybox"><textarea id="msgSeller" readonly aria-label="Message to the seller">${esc(P.sellerMessage(it))}</textarea><div><button class="btn sm" type="button" data-copy="msgSeller">Copy message</button></div></div></details>
+      <details class="more"><summary>Selling it? A note for your listing</summary><div class="mbody copybox"><textarea id="msgListing" readonly aria-label="Note for your listing">${esc(P.listingNote(noteResult))}</textarea><div><button class="btn sm" type="button" data-copy="msgListing">Copy note</button></div></div></details>`}
       <details class="more"><summary>Official sources</summary><div class="mbody"><div class="links">${P.officialLinks(it).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join("")}</div>
         <p class="small">Passdown is a screening aid, not a certification. Recalls are listed by model number and date range, so the official notice always has the final word.</p></div></details>`;
   }
   async function showDetails(item, title) {
     modal(title || P.describe(item), `<p class="loading">Checking…</p>`, async (body) => {
-      try { const r = await api.check(item, false); body.innerHTML = `<div class="stack">${tagHtml(r.result)}${reportHtml(r.result, { copy: false })}</div>`; }
+      try { const r = await api.check(item, false); body.innerHTML = `<div class="stack">${verdictHtml(r.result)}${reportHtml(r.result, { copy: false })}</div>`; }
       catch (e) { body.innerHTML = errorBox(e); }
     });
   }
 
   // ---------- CHECK ----------
-  const YN = [["no", "No"], ["yes", "Yes"]];
+  // Questions are asked one at a time. `skip` is the answer recorded when someone doesn't know.
   const QUESTIONS = {
-    expires: { label: "“Do not use after” date on the seat", kind: "ym", hint: "It's molded into the shell or printed on the label. Skip it if you can't find it." },
-    crash: { label: "Has it ever been in a crash?", opts: [["no", "No"], ["yes", "Yes"], ["unknown", "Don't know"]] },
-    dropSide: { label: "Does one side slide or fold down?", opts: [["no", "No"], ["yes", "Yes"], ["unsure", "Not sure"]] },
-    sleeperKind: { label: "Which kind is it?", opts: [["bassinet", "Flat bassinet"], ["inclined", "Inclined sleeper"], ["lounger", "Lounger"], ["nursing", "Nursing pillow"], ["inbed", "In-bed sleeper or nest"]] },
-    bumperKind: { label: "What is it made of?", opts: [["padded", "Padded fabric"], ["mesh", "Mesh"]] },
-    buttonBattery: { label: "Does it take a button or coin battery?", opts: YN },
-    magnets: { label: "Does it have magnets?", opts: YN },
-    drawstring: { label: "Any drawstrings?", opts: [["none", "None"], ["hood", "At the hood or neck"], ["waist", "At the waist or hem"]] },
-    gateKind: { label: "How does it attach?", opts: [["hardware", "Screwed to the wall"], ["pressure", "Pressure fit"], ["accordion", "Accordion style"]] },
-    certSticker: { label: "Is there a CPSC sticker inside?", opts: YN },
+    type: { label: "What kind of thing is it?", kind: "type", chip: "Type" },
+    made: { label: "When was it made?", kind: "ym", chip: "Made", skipWord: "I can't find a date" },
+    expires: { label: "Is there a “do not use after” date on the seat?", kind: "ym", chip: "Use by", hint: "It's molded into the plastic shell or printed on the label.", skipWord: "I can't find one" },
+    crash: { label: "Has it ever been in a crash?", chip: "Crash", opts: [["no", "No, never"], ["yes", "Yes, it has"]], skip: "unknown" },
+    dropSide: { label: "Does one side of the crib slide or fold down?", chip: "Drop side", opts: [["no", "No, all sides are fixed"], ["yes", "Yes, a side moves"]], skip: "unsure" },
+    sleeperKind: { label: "Which of these is it?", chip: "Kind", opts: [["bassinet", "A flat bassinet"], ["inclined", "An inclined sleeper"], ["lounger", "A lounger"], ["nursing", "A nursing pillow"], ["inbed", "An in-bed sleeper or nest"]] },
+    bumperKind: { label: "What is it made of?", chip: "Material", opts: [["padded", "Padded fabric"], ["mesh", "Thin mesh"]] },
+    buttonBattery: { label: "Does it take a button or coin battery?", chip: "Button battery", opts: [["no", "No"], ["yes", "Yes"]] },
+    magnets: { label: "Does it have magnets?", chip: "Magnets", opts: [["no", "No"], ["yes", "Yes"]] },
+    drawstring: { label: "Does it have any drawstrings?", chip: "Drawstrings", opts: [["none", "No drawstrings"], ["hood", "Yes, at the hood or neck"], ["waist", "Yes, at the waist or hem"]] },
+    gateKind: { label: "How does the gate attach?", chip: "Mount", opts: [["hardware", "Screwed to the wall"], ["pressure", "Pressure fit"], ["accordion", "It's an accordion-style gate"]] },
+    certSticker: { label: "Is there a CPSC sticker inside the helmet?", chip: "CPSC sticker", opts: [["yes", "Yes"], ["no", "No"]] },
   };
-  const EXAMPLES = {
-    seat: { label: "Graco car seat", q: "Graco SnugRide 35 car seat", madeY: "2017", madeM: "03", extras: {} },
-    rnp: { label: "Rock 'n Play", q: "Fisher-Price Rock 'n Play", madeY: "2017", madeM: "05", extras: {} },
-    crib: { label: "A 2010 crib", q: "Delta crib", madeY: "2010", madeM: "02", extras: { dropSide: "no" } },
-    hoodie: { label: "Kids' hoodie", q: "Old Navy hoodie with a drawstring", madeY: "", madeM: "", extras: {} },
-    stroller: { label: "Newer stroller", q: "UPPAbaby Vista V2 stroller", madeY: "2026", madeM: "01", extras: {} },
-  };
+  const NO_DATE = new Set(["clothing", "bumper", "gate", "helmet"]);
+  const EXAMPLES = ["Graco SnugRide car seat", "Fisher-Price Rock 'n Play", "IKEA Malm dresser", "UPPAbaby Vista stroller"];
   const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  const blank = () => ({ q: "", cat: "", catLocked: false, madeY: "", madeM: "", extras: {}, example: false });
-  let st = ss.get("pd-check") || { ...blank(), ...EXAMPLES.seat, example: true };
+  const blank = () => ({ q: "", cat: "", catLocked: false, madeY: "", madeM: "", extras: {}, skipped: {}, editing: "" });
+  let st = { ...blank(), ...(ss.get("pd-check2") || {}) };
   let lastResult = null;
-
+  const ym = (y, m) => (y ? (m ? `${y}-${m}` : y) : "");
   function ymSelects(idBase, y, m, label) {
     const now = new Date().getFullYear();
-    const years = []; for (let yy = now + (idBase === "exp" ? 12 : 0); yy >= 1990; yy--) years.push(yy);
-    return `<div class="ym"><select id="${idBase}-m" aria-label="${esc(label)}: month"><option value="">Month (not sure)</option>${MONTH_NAMES.map((n, i) => { const v = String(i + 1).padStart(2, "0"); return `<option value="${v}"${m === v ? " selected" : ""}>${n}</option>`; }).join("")}</select>
-      <select id="${idBase}-y" aria-label="${esc(label)}: year"><option value="">Year (not sure)</option>${years.map((yy) => `<option${String(yy) === y ? " selected" : ""}>${yy}</option>`).join("")}</select></div>`;
+    const years = []; for (let yy = now + (idBase === "expires" ? 12 : 0); yy >= 1990; yy--) years.push(yy);
+    return `<div class="ym"><select id="${idBase}-m" aria-label="${esc(label)}: month"><option value="">Month</option>${MONTH_NAMES.map((n, i) => { const v = String(i + 1).padStart(2, "0"); return `<option value="${v}"${m === v ? " selected" : ""}>${n}</option>`; }).join("")}</select>
+      <select id="${idBase}-y" aria-label="${esc(label)}: year"><option value="">Year</option>${years.map((yy) => `<option${String(yy) === y ? " selected" : ""}>${yy}</option>`).join("")}</select></div>`;
   }
-  const ym = (y, m) => (y ? (m ? `${y}-${m}` : y) : "");
+  const searchForm = (value, big) => `<form class="search" id="searchForm" role="search" autocomplete="off">
+      <label class="sr" for="q">Brand and product name</label>
+      <input id="q" type="text" spellcheck="false" enterkeyhint="search" placeholder="${big ? "Try “Graco SnugRide car seat”" : "Brand and product name"}" value="${esc(value)}">
+      <button class="btn" type="submit">Check it</button></form>`;
 
-  function pageCheck() {
+  function pageCheck() { if (st.q.trim()) pageResult(); else pageHome(); }
+  function startCheck(q) {
+    q = q.trim();
+    if (!q) { $("#q").focus(); return; }
+    if (q !== st.q) st = { ...blank(), q };
+    ss.set("pd-check2", st);
+    pageResult();
+    window.scrollTo(0, 0);
+  }
+
+  function pageHome() {
+    lastResult = null;
     view.innerHTML = `
-      <section class="ask">
-        <h1>Is this safe to pass down?</h1>
-        <p>Type what it is. Passdown checks it against recalls, bans and expiry dates before you buy, sell or hand it down.</p>
-        <div class="askbox"><label class="sr" for="q">Brand and product name</label>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
-          <input id="q" type="text" autocomplete="off" spellcheck="false" placeholder="Brand and product, like “Graco SnugRide car seat”" value="${esc(st.q)}"></div>
-        <div class="examples"><span>Or try one:</span>${Object.entries(EXAMPLES).map(([k, e]) => `<button type="button" class="chip" data-example="${k}">${esc(e.label)}</button>`).join("")}</div>
+      <section class="hero">
+        <div class="hero-copy">
+          <span class="kicker">Free safety check for hand-me-downs</span>
+          <h1>Buying it used? <em>Check it first.</em></h1>
+          <p class="lead">Type what it is. In a few seconds you'll know if it's been recalled, banned or past its date, and what to do about it.</p>
+          ${searchForm("", true)}
+          <div class="examples"><span>Popular:</span>${EXAMPLES.map((e) => `<button type="button" class="chip" data-example="${esc(e)}">${esc(e)}</button>`).join("")}</div>
+          <ul class="reassure"><li>${icon("ok", 18)}Free for families</li><li>${icon("ok", 18)}No sign-up</li><li>${icon("ok", 18)}Official recall data</li></ul>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="tagcard t1"><b>${icon("ok", 22)}No problems found</b><span>Stroller · made 2024</span></div>
+          <div class="tagcard t2"><b>One thing to check first</b><span>Car seat · expiry date</span></div>
+          <div class="tagcard t3"><b>${icon("stop", 22)}This one's been recalled</b><span>Baby swing · free fix available</span></div>
+        </div>
       </section>
-      <div class="check-grid">
-        <div class="a-verdict" id="verdict" aria-live="polite"></div>
-        <form class="a-details" id="details" autocomplete="off" novalidate>
-          <div class="label"><div class="label-head"><span>Details from the label</span><span>Optional</span></div>
-            <div class="label-body">
-              <div class="q"><label for="d-cat" id="d-cat-l">Type of product</label><select id="d-cat">${Object.entries(P.CATS).map(([k, c]) => `<option value="${k}">${esc(c.name)}</option>`).join("")}</select></div>
-              <div class="q"><span class="qlabel">When was it made?</span>${ymSelects("made", st.madeY, st.madeM, "Date of manufacture")}<span class="hint" id="madeHint"></span></div>
-              <div class="qs" id="qs"></div>
-            </div></div>
-          <p class="datastrip">${esc(coverageNote())}</p>
-        </form>
-        <div class="a-report stack" id="report"></div>
-      </div>`;
-    const qEl = $("#q"), catEl = $("#d-cat");
-    let shownCat = null, seq = 0, timer;
+      <section class="how" aria-label="How it works">
+        <div class="panel"><div class="n">1</div><h3>Tell us what it is</h3><p>The brand and the product name are enough to start.</p></div>
+        <div class="panel"><div class="n">2</div><h3>Answer a question or two</h3><p>Like when it was made. Tap “I don't know” whenever you need to.</p></div>
+        <div class="panel"><div class="n">3</div><h3>Get a clear answer</h3><p>Plain words, the reasons behind them, and what to do next.</p></div>
+      </section>
+      <section class="section">
+        <h2>Four checks in one go</h2>
+        <div class="covers">
+          <div class="cover"><span class="bubble">${icon("tag", 22)}</span><h3>Recalls</h3><p>Matched against CPSC, NHTSA and FDA recall records.</p></div>
+          <div class="cover"><span class="bubble">${icon("ban", 22)}</span><h3>Banned products</h3><p>Drop-side cribs, inclined sleepers, padded bumpers and more.</p></div>
+          <div class="cover"><span class="bubble">${icon("clock", 22)}</span><h3>Expiry dates</h3><p>Car seats expire. We work it out from the label.</p></div>
+          <div class="cover"><span class="bubble">${icon("shield", 22)}</span><h3>Hidden history</h3><p>A crashed car seat or helmet shouldn't be used again.</p></div>
+        </div>
+      </section>
+      <section class="banner">
+        <div><h2>Running a kids' consignment sale?</h2><p>Paste your intake list and get a pull list in minutes.</p></div>
+        <a class="btn" href="#sales">See how it works for sales</a>
+      </section>`;
+    $("#searchForm").addEventListener("submit", (e) => { e.preventDefault(); startCheck($("#q").value); });
+    $$("[data-example]").forEach((b) => b.addEventListener("click", () => startCheck(b.dataset.example)));
+  }
 
-    function renderQuestions(cat, inferred) {
-      shownCat = cat;
-      catEl.value = cat;
-      $("#d-cat-l").textContent = cat === "other" && !st.catLocked ? "What kind of thing is it?" : "Type of product";
-      $("#madeHint").textContent = "Look on " + P.CATS[cat].label + ".";
-      $("#qs").innerHTML = P.CATS[cat].fields.map((key) => {
-        const d = QUESTIONS[key];
-        if (!d) return "";
-        if (d.kind === "ym") { const [y = "", m = ""] = String(st.extras[key] || "").split("-"); return `<div class="q"><span class="qlabel">${esc(d.label)}</span>${ymSelects("exp", y, m, d.label)}<span class="hint">${esc(d.hint)}</span></div>`; }
-        const val = st.extras[key] || (inferred && inferred[key]) || "";
-        return `<div class="q"><span class="qlabel" id="x-${key}-l">${esc(d.label)}</span><div class="seg" role="radiogroup" aria-labelledby="x-${key}-l">${d.opts.map(([v, l]) => `<label><input type="radio" name="${key}" value="${v}"${val === v ? " checked" : ""}><span>${esc(l)}</span></label>`).join("")}</div></div>`;
-      }).join("");
+  function pageResult() {
+    view.innerHTML = `<div class="narrow result">
+        ${searchForm(st.q, false)}
+        <div id="verdict" aria-live="polite"><p class="loading">Checking…</p></div>
+        <div id="asking"></div>
+        <div id="answers" class="answers"></div>
+        <div id="report" class="stack"></div>
+        <div class="row"><button class="linkish" type="button" id="startOver">Check something else</button></div>
+      </div>`;
+    $("#searchForm").addEventListener("submit", (e) => { e.preventDefault(); startCheck($("#q").value); });
+    $("#startOver").addEventListener("click", () => { st = blank(); ss.set("pd-check2", st); pageHome(); window.scrollTo(0, 0); $("#q").focus(); });
+    let seq = 0;
+
+    const keysFor = (cat) => [...(cat === "other" && !st.catLocked ? ["type"] : []), ...(NO_DATE.has(cat) ? [] : ["made"]), ...P.CATS[cat].fields.filter((k) => QUESTIONS[k])];
+    function valueOf(key, item) {
+      if (key === "type") return st.catLocked ? P.CATS[st.cat].name : "";
+      if (key === "made") return st.madeY ? P.madeText(ym(st.madeY, st.madeM)) : "";
+      const v = st.extras[key] || (item.extras && item.extras[key]) || "";
+      if (!v) return "";
+      const d = QUESTIONS[key];
+      if (d.kind === "ym") return P.madeText(v);
+      const o = (d.opts || []).find(([val]) => val === v);
+      return o ? o[1] : v === d.skip ? "Not sure" : v;
     }
-    function readDetails() {
-      st.madeY = $("#made-y").value; st.madeM = $("#made-m").value;
-      const cat = shownCat || "other";
-      const extras = {};
-      for (const key of P.CATS[cat].fields) {
-        if (QUESTIONS[key] && QUESTIONS[key].kind === "ym") { const v = ym($("#exp-y") && $("#exp-y").value, $("#exp-m") && $("#exp-m").value); if (v) extras[key] = v; }
-        else { const r = $(`input[name="${key}"]:checked`, $("#details")); if (r) extras[key] = r.value; }
-      }
-      st.extras = extras;
+    const isDone = (key, item) => Boolean(valueOf(key, item)) || st.skipped[key];
+
+    function askCard(key, keys, item) {
+      const d = QUESTIONS[key], cat = item.cat;
+      const pos = keys.indexOf(key) + 1;
+      let body;
+      if (d.kind === "type") body = `<div class="ym" style="grid-template-columns:1fr"><select id="type-sel" aria-label="Type of product">${Object.entries(P.CATS).map(([k, c]) => `<option value="${k}"${k === cat ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div><div class="row"><button class="btn" type="button" data-next="type">Continue</button></div>`;
+      else if (d.kind === "ym") {
+        const [y = "", m = ""] = key === "made" ? [st.madeY, st.madeM] : String(st.extras[key] || "").split("-");
+        body = `${ymSelects(key, y, m, d.label)}<div class="row"><button class="btn" type="button" data-next="${key}">Continue</button></div>`;
+      } else body = `<div class="opts">${d.opts.map(([v, l]) => `<button class="opt" type="button" data-ans="${key}" data-val="${v}">${esc(l)}</button>`).join("")}</div>`;
+      const hint = d.hint || (key === "made" ? "Look on " + P.CATS[cat].label.replace(/\s*\(.*\)$/, "") + ". The year alone is fine." : "");
+      return `<div class="askcard enter"><span class="count">Question ${pos} of ${keys.length}</span><h3>${esc(d.label)}</h3>${hint ? `<p class="muted">${esc(hint)}</p>` : ""}${body}
+        ${d.kind === "type" ? "" : `<div class="row"><button class="linkish" type="button" data-skip="${key}">${esc(d.skipWord || "I don't know")}</button></div>`}</div>`;
     }
-    async function update(animate) {
-      ss.set("pd-check", st);
-      const vBox = $("#verdict"), rBox = $("#report");
-      if (!st.q.trim()) {
-        lastResult = null;
-        vBox.innerHTML = `<div class="panel empty"><h3>Start with the brand and product name</h3><p>They're on the label, along with the model number and the date it was made.</p></div>`;
-        rBox.innerHTML = "";
-        return;
-      }
+
+    async function update() {
+      ss.set("pd-check2", st);
       const mine = ++seq;
-      try {
-        const r = await api.check({ q: st.q, cat: st.catLocked ? st.cat : undefined, made: ym(st.madeY, st.madeM), extras: st.extras }, false);
-        if (mine !== seq || !$("#verdict")) return;
-        lastResult = r.result;
-        if (r.result.item.cat !== shownCat) renderQuestions(r.result.item.cat, r.result.item.extras);
-        const actions = `<button class="btn sm" type="button" id="saveGear">Watch for recalls</button><button class="btn sm quiet" type="button" id="shareCheck">Share this check</button>`;
-        vBox.innerHTML = `<div class="${animate ? "enter" : ""}">${st.example ? `<p class="small" style="margin-bottom:8px">Example shown. Type your own item above.</p>` : ""}${tagHtml(r.result, { actions })}</div>`;
-        rBox.innerHTML = reportHtml(r.result);
+      let r;
+      try { r = await api.check({ q: st.q, cat: st.catLocked ? st.cat : undefined, made: ym(st.madeY, st.madeM), extras: st.extras }, false); }
+      catch (e) { if (mine === seq && $("#verdict")) { $("#verdict").innerHTML = errorBox(e); $("#asking").innerHTML = $("#answers").innerHTML = $("#report").innerHTML = ""; } return; }
+      if (mine !== seq || !$("#verdict")) return;
+      const res = lastResult = r.result, item = res.item;
+      const keys = keysFor(item.cat);
+      const pending = keys.filter((k) => !isDone(k, item));
+      const current = st.editing && keys.includes(st.editing) ? st.editing : (res.verdict !== "stop" ? pending[0] : "");
+      const asking = res.verdict !== "stop" && pending.length > 0;
+
+      if (asking) {
+        const recall = res.report.find((x) => x.area === "recall");
+        const soFar = recall && (recall.status === "ok" || recall.status === "partial") ? "No recall match so far. " : "";
+        $("#verdict").innerHTML = verdictHtml(res, { ask: { headline: pending.length === 1 ? "One quick question" : `${pending.length} quick questions`, summary: `${soFar}A little more detail and you'll have your answer.` } });
+      } else {
+        // A flagged item needs passing on as a warning more than it needs watching.
+        const actions = res.verdict === "stop"
+          ? `<button class="btn" type="button" id="shareCheck">Share this result</button><button class="btn quiet" type="button" id="saveGear">Save to My gear</button>`
+          : `<button class="btn" type="button" id="saveGear">Get recall alerts for this</button><button class="btn quiet" type="button" id="shareCheck">Share</button>`;
+        $("#verdict").innerHTML = `<div class="enter">${verdictHtml(res, { actions })}</div>`;
         $("#saveGear").addEventListener("click", () => saveToGear(lastResult.item));
         $("#shareCheck").addEventListener("click", () => shareCheck(lastResult.item));
-      } catch (e) { if (mine === seq) { vBox.innerHTML = errorBox(e); rBox.innerHTML = ""; } }
+      }
+      $("#asking").innerHTML = current ? askCard(current, keys, item) : "";
+      const chips = [`<button type="button" class="answer" data-edit="type"><b>${esc(P.CATS[item.cat].name)}</b><small>Change</small></button>`,
+        ...keys.filter((k) => k !== "type" && k !== current && isDone(k, item)).map((k) => `<button type="button" class="answer" data-edit="${k}">${esc(QUESTIONS[k].chip)}: <b>${esc(valueOf(k, item) || "Skipped")}</b><small>Change</small></button>`),
+        ...(!asking && !current && pending.length ? [`<button type="button" class="answer" data-edit="${pending[0]}"><b>Add a detail</b><small>${pending.length} left</small></button>`] : [])];
+      $("#answers").innerHTML = current === "type" ? "" : chips.join("");
+      $("#report").innerHTML = asking ? (pending.length > 1 ? `<div class="row"><button class="linkish" type="button" id="skipAll">Skip the questions and show what you have</button></div>` : "") : reportHtml(res);
+      const sa = $("#skipAll"); if (sa) sa.addEventListener("click", () => { for (const k of pending) skip(k); st.editing = ""; update(); });
     }
-    function loadExample(k) {
-      st = { ...blank(), ...EXAMPLES[k], extras: { ...EXAMPLES[k].extras }, example: true };
-      qEl.value = st.q; $("#made-y").value = st.madeY; $("#made-m").value = st.madeM;
-      shownCat = null;
-      update(true);
+    function skip(key) {
+      const d = QUESTIONS[key];
+      if (d.skip) st.extras[key] = d.skip; else st.skipped[key] = true;
+      if (key === "made") { st.madeY = ""; st.madeM = ""; }
     }
-    $$("[data-example]").forEach((b) => b.addEventListener("click", () => loadExample(b.dataset.example)));
-    qEl.addEventListener("input", () => {
-      st.q = qEl.value; st.example = false;
-      if (!st.catLocked) st.cat = "";
-      clearTimeout(timer); timer = setTimeout(() => update(false), 280);
+    view.querySelector(".result").addEventListener("click", (e) => {
+      const ans = e.target.closest("[data-ans]"), sk = e.target.closest("[data-skip]"), next = e.target.closest("[data-next]"), edit = e.target.closest("[data-edit]");
+      if (ans) { st.extras[ans.dataset.ans] = ans.dataset.val; delete st.skipped[ans.dataset.ans]; st.editing = ""; return update(); }
+      if (sk) { skip(sk.dataset.skip); st.editing = ""; return update(); }
+      if (next) {
+        const key = next.dataset.next;
+        if (key === "type") { st.cat = $("#type-sel").value; st.catLocked = true; st.extras = {}; st.skipped = {}; st.editing = ""; return update(); }
+        const y = $(`#${key}-y`).value, m = $(`#${key}-m`).value;
+        if (!y) { toast("Pick the year, or tap “" + (QUESTIONS[key].skipWord || "I don't know") + "”"); return; }
+        if (key === "made") { st.madeY = y; st.madeM = m; } else st.extras[key] = ym(y, m);
+        delete st.skipped[key]; st.editing = ""; return update();
+      }
+      if (edit) {
+        const key = edit.dataset.edit;
+        if (key !== "type" && key !== "made") delete st.extras[key];
+        delete st.skipped[key]; st.editing = key; return update();
+      }
     });
-    catEl.addEventListener("change", () => { st.cat = catEl.value; st.catLocked = true; st.extras = {}; renderQuestions(st.cat); update(true); });
-    $("#details").addEventListener("change", (e) => { if (e.target === catEl) return; readDetails(); update(false); });
-    $("#details").addEventListener("submit", (e) => e.preventDefault());
-    renderQuestions(st.catLocked ? st.cat : "other");
-    shownCat = st.catLocked ? st.cat : null;
-    update(true);
+    update();
   }
   async function saveToGear(item) {
     if (!me.user) { ss.set("pd-pending", item); ss.set("pd-next", "#gear"); location.hash = "#signin"; return; }
-    modal("Watch this item for recalls", `
+    modal("Get recall alerts for this", `
       <form id="gearForm" class="stack">
-        <p class="muted">Passdown re-checks your saved items whenever new recalls are published${api.mode === "demo" ? ". In the demo, use “Simulate a new recall” to see it" : " and emails you if one matches"}.</p>
+        <p class="muted">We'll keep an eye on it and ${api.mode === "demo" ? "alert you if it's recalled. In the demo, press “Simulate a new recall” to see how" : "email you if it's ever recalled"}.</p>
         <div class="field"><label for="g-nick">Give it a name (optional)</label><input id="g-nick" class="plain" type="text" placeholder="Grey car seat from Sam" maxlength="80"></div>
         <div class="row"><button class="btn" type="submit">Save to My gear</button></div>
       </form>`, (body, close) => {
@@ -328,11 +392,11 @@
     try {
       const r = await api.getCheck(id);
       const changed = r.original.verdict !== r.result.verdict;
-      view.innerHTML = `<div class="ask"><span class="eyebrow">Shared safety check</span><h1>${esc(P.describe(r.result.item))}</h1>
+      view.innerHTML = `<div class="page-head"><span class="eyebrow">Shared safety check</span><h1>${esc(P.describe(r.result.item))}</h1>
           <p>Someone ran this check on ${esc(fmtDay(r.createdAt))} and shared it with you. Passdown has just re-run it against the latest recalls.</p></div>
         <div style="max-width:760px" class="stack">
           ${changed ? `<div class="notice stop"><b>The result has changed since this was shared.</b> Then: ${esc(P.VERDICTS[r.original.verdict].short)}. Now: ${esc(P.VERDICTS[r.result.verdict].short)}.</div>` : ""}
-          ${tagHtml(r.result, { eyebrow: "Re-checked " + fmtDay(new Date().toISOString()) })}
+          ${verdictHtml(r.result, { eyebrow: "Re-checked " + fmtDay(new Date().toISOString()) })}
           <div class="notice"><b>Before you hand over money,</b> ask for a photo of the label and compare the brand, model number and date with what's shown here.</div>
           ${reportHtml(r.result, { copy: false })}
           <div class="row"><a class="btn ghost" href="#check">Check another item</a></div></div>`;
@@ -343,7 +407,7 @@
   function pageSignin(expired) {
     const next = ss.get("pd-next") || "#gear";
     view.innerHTML = `<div style="max-width:460px;margin:0 auto" class="stack">
-      <div class="ask" style="margin:0"><h1>Sign in</h1><p>We'll email you a one-time link, so there's no password to remember. You only need an account to watch gear for recalls or to run a sale.</p></div>
+      <div class="page-head" style="margin:0"><h1>Sign in</h1><p>We'll email you a one-time link, so there's no password to remember. You only need an account to watch gear for recalls or to run a sale.</p></div>
       ${expired ? `<div class="notice check">That sign-in link has expired or was already used. Request a new one.</div>` : ""}
       <form id="signinForm" class="panel stack">
         <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required placeholder="you@example.com"></div>
@@ -388,7 +452,7 @@
       const unread = gearAlerts.filter((a) => !a.read);
       const attention = gear.filter((g) => g.result.verdict !== "clear").length;
       view.innerHTML = `
-        <div class="spread" style="margin-bottom:20px"><div class="ask" style="margin:0"><h1>My gear</h1>
+        <div class="spread" style="margin-bottom:20px"><div class="page-head" style="margin:0"><h1>My gear</h1>
           <p>${gear.length ? `${plural(gear.length, "item")} watched. ${attention ? `${attention} need${attention === 1 ? "s" : ""} attention.` : "Nothing needs attention."}` : "Save what you own and Passdown re-checks it whenever new recalls are published."}</p></div>
           <a class="btn" href="#check">Check and add an item</a></div>
         ${gearAlerts.length ? `<section class="stack" style="margin-bottom:26px"><div class="spread"><h2>Recall alerts</h2>${unread.length ? `<button class="btn sm quiet" type="button" id="readAll">Mark all read</button>` : ""}</div>
@@ -424,15 +488,26 @@
   async function pageSales() {
     if (!me.user) {
       ss.set("pd-next", "#sales");
-      view.innerHTML = `<div class="stack" style="gap:26px">
-        <div class="ask" style="margin:0"><span class="eyebrow">For consignment sales, thrift and resale stores</span><h1>Screen the whole drop-off before it hits the floor</h1>
-          <p>Paste your intake list. Passdown tells you which items to pull and why, writes the notes to consignors, and keeps watching what you sold in case a recall lands later.</p>
-          <div class="row" style="margin-top:6px"><a class="btn" href="#signin">Start free with 150 items</a><a class="btn ghost" href="#pricing">See pricing</a></div></div>
-        <div class="stats">
-          <div class="stat"><strong>1. Paste</strong><span>Export your intake from your tagging software, or paste it from a spreadsheet.</span></div>
-          <div class="stat"><strong>2. Pull</strong><span>Recalled, banned and expired items are pulled for you, with the reason for each.</span></div>
-          <div class="stat"><strong>3. Relax</strong><span>If something you sold is recalled later, you get an alert naming the item and the consignor.</span></div>
-        </div></div>`;
+      view.innerHTML = `
+        <section class="hero">
+          <div class="hero-copy">
+            <span class="kicker">For consignment sales, thrift and resale stores</span>
+            <h1>Know what to pull <em>before the doors open.</em></h1>
+            <p class="lead">Paste your intake list. Passdown tells you which items can't be sold and why, writes the notes to consignors, and keeps watching what you sold.</p>
+            <div class="row"><a class="btn" href="#signin">Start free with 150 items</a><a class="btn quiet" href="#pricing">See pricing</a></div>
+            <ul class="reassure"><li>${icon("ok", 18)}No card needed</li><li>${icon("ok", 18)}Works with your tagging software</li></ul>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="tagcard t1"><b>${icon("stop", 22)}9 items pulled</b><span>6 recalled · 2 banned · 1 expired</span></div>
+            <div class="tagcard t2"><b>3 for you to decide</b><span>A quick look at the label settles it</span></div>
+            <div class="tagcard t3"><b>${icon("ok", 22)}438 OK to sell</b><span>And watched for recalls after the sale</span></div>
+          </div>
+        </section>
+        <section class="how" aria-label="How it works">
+          <div class="panel"><div class="n">1</div><h3>Paste your list</h3><p>Export it from your tagging software, or paste it from a spreadsheet.</p></div>
+          <div class="panel"><div class="n">2</div><h3>Pull what's flagged</h3><p>Recalled, banned and expired items are pulled for you, each with its reason.</p></div>
+          <div class="panel"><div class="n">3</div><h3>Stay covered</h3><p>If something you sold is recalled later, you get an alert naming the item and the consignor.</p></div>
+        </section>`;
       return;
     }
     view.innerHTML = `<p class="loading">Loading your sales…</p>`;
@@ -500,7 +575,7 @@
   const STATE_OF = (i) => (i.status === "pulled" ? "pulled" : i.status === "intake" ? "decide" : "selling");
 
   function importPanel(big) {
-    return `<form class="${big ? "dropzone" : "panel stack"}" id="importForm">
+    return `<form class="${big ? "dropzone" : "stack"}" id="importForm">
       <div class="spread"><h3>${big ? "Add your intake list" : "Add more items"}</h3><button class="btn sm ghost" type="button" id="loadSample">Use sample list</button></div>
       <div class="field"><label for="csv">Paste it here</label><textarea id="csv" rows="${big ? 9 : 6}" spellcheck="false" placeholder="tag, consignor, category, brand, model, made&#10;A-101, Jones, car seat, Graco, SnugRide 35, 2019-03"></textarea>
         <span class="hint">One item per line, straight from a spreadsheet or your tagging software's export. With a header row, the columns can be in any order.</span></div>
@@ -553,25 +628,23 @@
             ${s.consignors.length > 6 ? `<p style="margin-top:10px"><button class="linkish" type="button" id="moreCons">${evState.allCons ? "Show fewer" : `Show all ${s.consignors.length} consignors`}</button></p>` : ""}
           </div>
         </div>
-        <div class="ev-layout">
-          <section class="panel flush">
-            <div class="filters">
-              <input type="search" id="q" placeholder="Search brand, product or tag" value="${esc(evState.q)}" aria-label="Search items">
-              <select id="cons" aria-label="Consignor"><option value="">All consignors</option>${consignors.map((x) => `<option${evState.consignor === x ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>
-              <span class="small" id="shown"></span>
-            </div>
-            <div class="tablewrap"><table class="ev-table"><thead><tr><th>Result</th><th>Tag</th><th>Item</th><th>Why</th><th>Your call</th></tr></thead><tbody id="rows"></tbody></table></div>
-            <div id="more" style="padding:12px" hidden><button class="btn sm quiet" type="button">Show more</button></div>
-          </section>
-          <aside class="stack">
-            <div class="panel stack-s"><h3>Next steps</h3>
-              <button class="btn" type="button" id="pullList">Pull list for floor staff</button>
-              <button class="btn quiet" type="button" id="notices">Notes to consignors</button>
-              <button class="btn quiet" type="button" id="recheck">Re-check against new recalls</button>
-              <button class="btn quiet" type="button" id="export">Export as spreadsheet</button></div>
-            ${importPanel(false)}
-            <div class="row"><button class="btn danger sm" type="button" id="delEvent">Delete this event</button></div>
-          </aside></div>`;
+        <div class="row" style="margin-bottom:16px">
+          <button class="btn" type="button" id="pullList">Pull list for floor staff</button>
+          <button class="btn quiet" type="button" id="notices">Notes to consignors</button>
+          <button class="btn quiet" type="button" id="recheck">Re-check for new recalls</button>
+          <button class="btn quiet" type="button" id="export">Export</button>
+        </div>
+        <section class="panel flush">
+          <div class="filters">
+            <input type="search" id="q" placeholder="Search brand, product or tag" value="${esc(evState.q)}" aria-label="Search items">
+            <select id="cons" aria-label="Consignor"><option value="">All consignors</option>${consignors.map((x) => `<option${evState.consignor === x ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>
+            <span class="small" id="shown"></span>
+          </div>
+          <div class="tablewrap"><table class="ev-table"><thead><tr><th>Result</th><th>Tag</th><th>Item</th><th>Why</th><th>Your call</th></tr></thead><tbody id="rows"></tbody></table></div>
+          <div id="more" style="padding:12px" hidden><button class="btn sm quiet" type="button">Show more</button></div>
+        </section>
+        <details class="more" style="margin-top:16px"><summary>Add more items</summary><div class="mbody">${importPanel(false)}</div></details>
+        <div class="row" style="margin-top:16px"><button class="btn danger sm" type="button" id="delEvent">Delete this event</button></div>`;
       drawRows();
       $("#more button").addEventListener("click", () => { evState.limit += 200; drawRows(); });
       $("#tally").addEventListener("click", (e) => { const b = e.target.closest("[data-filter]"); if (!b) return; evState.filter = b.dataset.filter; $$("#tally button").forEach((x) => x.setAttribute("aria-pressed", x === b)); drawRows(); });
@@ -665,7 +738,7 @@
     const plans = api.meta.plans;
     const cur = me.org && me.org.plan;
     view.innerHTML = `
-      <div class="ask"><h1>Free for families. Simple for sales.</h1><p>Checking an item, sharing a check and watching your own gear are free, always. Sales and stores that screen intake pay per event or by subscription.</p></div>
+      <div class="page-head"><h1>Free for families. Simple for sales.</h1><p>Checking an item, sharing a check and watching your own gear are free, always. Sales and stores that screen intake pay per event or by subscription.</p></div>
       <div class="plans">${plans.map((p) => `<article class="plan ${p.id === "event" ? "featured" : ""}">${p.id === "event" ? `<span class="ribbon">Most sales start here</span>` : ""}
         <div><h3>${esc(p.name)}</h3><p class="small">${esc(p.blurb)}</p></div>
         <div class="price">${esc(D.money(p.price))}${p.interval ? ` <small>${p.interval === "one-time" ? "per event" : "/ " + p.interval}</small>` : ""}</div>

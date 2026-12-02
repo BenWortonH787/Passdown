@@ -1,0 +1,386 @@
+{
+ "name": "Passdown",
+ "version": 1,
+ "color": {
+  "themes": [
+   {
+    "id": "light",
+    "name": "Light"
+   },
+   {
+    "id": "dark",
+    "name": "Dark"
+   }
+  ],
+  "tokens": [
+   {
+    "name": "cloud",
+    "value": {
+     "light": "#f5f6fb",
+     "dark": "#10142a"
+    },
+    "usage": "Page background. Never pure white: the faint blue tint is what makes white cards lift."
+   },
+   {
+    "name": "surface",
+    "value": {
+     "light": "#ffffff",
+     "dark": "#191e3a"
+    },
+    "usage": "Cards, inputs and anything a person reads or taps."
+   },
+   {
+    "name": "sunk",
+    "value": {
+     "light": "#eceef7",
+     "dark": "#141833"
+    },
+    "usage": "Quiet fills inside a card, such as a recall detail block."
+   },
+   {
+    "name": "line",
+    "value": {
+     "light": "#dce0ee",
+     "dark": "#2c3358"
+    },
+    "usage": "Hairlines and resting borders. Decorative only."
+   },
+   {
+    "name": "line-strong",
+    "value": {
+     "light": "#7e86a6",
+     "dark": "#7078a0"
+    },
+    "usage": "Input borders. 3:1 or better on surface and cloud."
+   },
+   {
+    "name": "ink",
+    "value": {
+     "light": "#1a1f3d",
+     "dark": "#eef0fa"
+    },
+    "usage": "All body text and headings, on cloud, surface, sunk and every -soft color."
+   },
+   {
+    "name": "ink-muted",
+    "value": {
+     "light": "#565d7c",
+     "dark": "#a6adc8"
+    },
+    "usage": "Secondary text on cloud, surface, sunk and every -soft color. 4.5:1 or better on each."
+   },
+   {
+    "name": "blueberry",
+    "value": {
+     "light": "#3f51d9",
+     "dark": "#8e9bff"
+    },
+    "usage": "The brand color. Primary buttons, links, the highlighted half of a headline, numbered steps. Text in this color reads on cloud, surface and blueberry-soft."
+   },
+   {
+    "name": "blueberry-deep",
+    "value": {
+     "light": "#2f3eb5",
+     "dark": "#a9b3ff"
+    },
+    "usage": "Hover and pressed state of blueberry."
+   },
+   {
+    "name": "blueberry-soft",
+    "value": {
+     "light": "#e7eafc",
+     "dark": "#252c5a"
+    },
+    "usage": "Tint behind icons, the current nav item, and the neutral 'asking' card."
+   },
+   {
+    "name": "on-blueberry",
+    "value": {
+     "light": "#ffffff",
+     "dark": "#10142a"
+    },
+    "usage": "Text and icons on blueberry and blueberry-deep."
+   },
+   {
+    "name": "butter",
+    "value": {
+     "light": "#ffd75e",
+     "dark": "#ffd75e"
+    },
+    "usage": "The hang tag. Kicker pills, the featured-plan ribbon, the call-to-action on a blueberry banner. Never a status."
+   },
+   {
+    "name": "butter-soft",
+    "value": {
+     "light": "#fff3c9",
+     "dark": "#3d3415"
+    },
+    "usage": "Low-key notices such as the demo strip."
+   },
+   {
+    "name": "on-butter",
+    "value": {
+     "light": "#2b2408",
+     "dark": "#2b2408"
+    },
+    "usage": "Text on butter."
+   },
+   {
+    "name": "good",
+    "value": {
+     "light": "#0f766e",
+     "dark": "#5fd3c4"
+    },
+    "usage": "'No problems found'. A teal, kept off the red-green axis so it stays distinct for color-blind readers. Text and icons on surface and good-soft."
+   },
+   {
+    "name": "good-soft",
+    "value": {
+     "light": "#dcf3ef",
+     "dark": "#12332f"
+    },
+    "usage": "Background of a good verdict card and pill."
+   },
+   {
+    "name": "check",
+    "value": {
+     "light": "#94570a",
+     "dark": "#f3b95a"
+    },
+    "usage": "'Check first'. Text and icons on surface and check-soft."
+   },
+   {
+    "name": "check-soft",
+    "value": {
+     "light": "#fff0d2",
+     "dark": "#3a2a0e"
+    },
+    "usage": "Background of a check verdict card and pill."
+   },
+   {
+    "name": "stop",
+    "value": {
+     "light": "#bf2a1d",
+     "dark": "#ff8e80"
+    },
+    "usage": "'Don't use or sell'. Text and icons on surface and stop-soft. Only ever for a real stop."
+   },
+   {
+    "name": "stop-soft",
+    "value": {
+     "light": "#fde7e3",
+     "dark": "#3d1a16"
+    },
+    "usage": "Background of a stop verdict card and pill."
+   },
+   {
+    "name": "fill-good",
+    "value": {
+     "light": "#1c9c8e",
+     "dark": "#3fb8a9"
+    },
+    "usage": "Bar segment for 'OK to sell' in charts. Always beside a label."
+   },
+   {
+    "name": "fill-check",
+    "value": {
+     "light": "#e8a116",
+     "dark": "#d9940f"
+    },
+    "usage": "Bar segment for 'to decide' in charts. Always beside a label."
+   },
+   {
+    "name": "fill-stop",
+    "value": {
+     "light": "#d8402f",
+     "dark": "#e5584a"
+    },
+    "usage": "Bar segment for 'pulled' in charts, and the unread-alert badge."
+   }
+  ]
+ },
+ "type": {
+  "families": {
+   "display": "\"Bricolage Grotesque\", \"Trebuchet MS\", system-ui, sans-serif",
+   "body": "Figtree, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+  },
+  "groups": [
+   {
+    "name": "Display",
+    "family": "display",
+    "styles": [
+     {
+      "name": "hero",
+      "fontSize": "64px",
+      "lineHeight": 1.02,
+      "fontWeight": 700,
+      "letterSpacing": "-0.03em",
+      "usage": "The one headline on a landing page. Scales down to 38px on phones.",
+      "sample": "Buying it used? Check it first."
+     },
+     {
+      "name": "title",
+      "fontSize": "40px",
+      "lineHeight": 1.12,
+      "fontWeight": 700,
+      "letterSpacing": "-0.015em",
+      "usage": "Page titles.",
+      "sample": "My gear"
+     },
+     {
+      "name": "verdict",
+      "fontSize": "36px",
+      "lineHeight": 1.12,
+      "fontWeight": 700,
+      "letterSpacing": "-0.02em",
+      "usage": "The headline of a result.",
+      "sample": "No problems found"
+     },
+     {
+      "name": "section",
+      "fontSize": "28px",
+      "lineHeight": 1.15,
+      "fontWeight": 700,
+      "letterSpacing": "-0.015em",
+      "usage": "Section headings.",
+      "sample": "Four checks in one go"
+     },
+     {
+      "name": "card-title",
+      "fontSize": "18px",
+      "lineHeight": 1.2,
+      "fontWeight": 700,
+      "usage": "Card and panel headings.",
+      "sample": "What to do now"
+     }
+    ]
+   },
+   {
+    "name": "Text",
+    "family": "body",
+    "styles": [
+     {
+      "name": "lead",
+      "fontSize": "20px",
+      "lineHeight": 1.5,
+      "fontWeight": 400,
+      "usage": "The sentence under a hero headline.",
+      "sample": "Type what it is. In a few seconds you'll know."
+     },
+     {
+      "name": "body",
+      "fontSize": "16px",
+      "lineHeight": 1.55,
+      "fontWeight": 400,
+      "usage": "Everything else. Never below 16px for text people must read.",
+      "sample": "Car seats last 6 to 10 years from the date of manufacture."
+     },
+     {
+      "name": "body-strong",
+      "fontSize": "16px",
+      "lineHeight": 1.55,
+      "fontWeight": 700,
+      "usage": "The one-line finding in a report row; button labels.",
+      "sample": "Crash history not known"
+     },
+     {
+      "name": "small",
+      "fontSize": "14px",
+      "lineHeight": 1.5,
+      "fontWeight": 400,
+      "usage": "Hints, captions and footers, in ink-muted.",
+      "sample": "The year alone is fine."
+     }
+    ]
+   }
+  ]
+ },
+ "spacing": {
+  "tokens": [
+   {
+    "name": "space-1",
+    "value": "4px",
+    "usage": "Icon to label."
+   },
+   {
+    "name": "space-2",
+    "value": "8px",
+    "usage": "Between chips and buttons in a row."
+   },
+   {
+    "name": "space-3",
+    "value": "12px",
+    "usage": "Between a heading and its text."
+   },
+   {
+    "name": "space-4",
+    "value": "16px",
+    "usage": "Gap between cards; the phone side gutter."
+   },
+   {
+    "name": "space-5",
+    "value": "24px",
+    "usage": "Card padding."
+   },
+   {
+    "name": "space-6",
+    "value": "32px",
+    "usage": "Banner padding; between a hero's columns."
+   },
+   {
+    "name": "space-7",
+    "value": "48px",
+    "usage": "Empty-state padding."
+   },
+   {
+    "name": "space-8",
+    "value": "72px",
+    "usage": "Between page sections."
+   }
+  ]
+ },
+ "radius": {
+  "tokens": [
+   {
+    "name": "radius-sm",
+    "value": "10px",
+    "usage": "Inputs and inner blocks."
+   },
+   {
+    "name": "radius-md",
+    "value": "16px",
+    "usage": "Cards, rows, option buttons."
+   },
+   {
+    "name": "radius-lg",
+    "value": "24px",
+    "usage": "The verdict card, question card, hang tags, banners, dialogs."
+   },
+   {
+    "name": "radius-pill",
+    "value": "999px",
+    "usage": "Buttons, chips, pills and the search field."
+   }
+  ]
+ },
+ "shadow": {
+  "tokens": [
+   {
+    "name": "shadow-1",
+    "value": {
+     "light": "0 1px 2px rgba(26, 31, 61, 0.06), 0 4px 14px rgba(26, 31, 61, 0.06)",
+     "dark": "0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 14px rgba(0, 0, 0, 0.25)"
+    },
+    "usage": "Resting cards. Cards have a shadow and no border."
+   },
+   {
+    "name": "shadow-2",
+    "value": {
+     "light": "0 2px 6px rgba(26, 31, 61, 0.08), 0 18px 40px rgba(26, 31, 61, 0.12)",
+     "dark": "0 2px 6px rgba(0, 0, 0, 0.35), 0 18px 40px rgba(0, 0, 0, 0.4)"
+    },
+    "usage": "Floating things only: hang tags in a hero, dialogs, toasts."
+   }
+  ]
+ }
+}
