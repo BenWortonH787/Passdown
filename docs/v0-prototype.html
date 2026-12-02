@@ -1,0 +1,610 @@
+<title>Passdown</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a working tool. Left, the item's "manufacturer label" you fill in; right, the hang tag Passdown writes back. */
+:root {
+  --bg: #f3f5f4;
+  --surface: #ffffff;
+  --ink: #16232e;
+  --muted: #56636e;
+  --line: #d3dad8;
+  --accent: #1c6b74;
+  --accent-ink: #ffffff;
+  --tag: #efdca0;
+  --tag-ink: #2a2310;
+  --tag-line: #cdb874;
+  --stop: #b0261c;
+  --stop-bg: #fbe9e7;
+  --check: #9a5700;
+  --check-bg: #fdf1dc;
+  --ok: #24724a;
+  --ok-bg: #e3f3ea;
+  --info: #43586b;
+  --info-bg: #e9eef3;
+  --focus: #1c6b74;
+  --f-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1519; --surface: #161f25; --ink: #e5ecee; --muted: #9aa8b1; --line: #2c3a42;
+    --accent: #5fb6bf; --accent-ink: #0b1a1d; --tag: #3b3420; --tag-ink: #f4e7bf; --tag-line: #6b5d33;
+    --stop: #ff8a7e; --stop-bg: #3a1b18; --check: #f2b35c; --check-bg: #392a12; --ok: #74d29e; --ok-bg: #15301f;
+    --info: #a9bccd; --info-bg: #1d2a35; --focus: #5fb6bf; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1519; --surface: #161f25; --ink: #e5ecee; --muted: #9aa8b1; --line: #2c3a42;
+  --accent: #5fb6bf; --accent-ink: #0b1a1d; --tag: #3b3420; --tag-ink: #f4e7bf; --tag-line: #6b5d33;
+  --stop: #ff8a7e; --stop-bg: #3a1b18; --check: #f2b35c; --check-bg: #392a12; --ok: #74d29e; --ok-bg: #15301f;
+  --info: #a9bccd; --info-bg: #1d2a35; --focus: #5fb6bf; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f-body); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+a { color: var(--accent); text-underline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--f-display); font-stretch: 85%; line-height: 1.15; text-wrap: balance; margin: 0; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* header */
+header.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+header.bar .wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding-block: 10px; }
+.mark { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
+.mark svg { flex: none; }
+.mark b { font: 800 22px/1 var(--f-display); font-stretch: 80%; letter-spacing: .01em; }
+.mark span { font-size: 12.5px; color: var(--muted); }
+nav.tabs { display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
+nav.tabs a { text-decoration: none; color: var(--muted); font-weight: 600; font-size: 14px; padding: 7px 12px; border-radius: 6px; }
+nav.tabs a:hover { color: var(--ink); background: var(--bg); }
+nav.tabs a[aria-current="page"] { color: var(--ink); background: var(--bg); box-shadow: inset 0 -2px 0 var(--accent); }
+
+main { padding-block: 28px 64px; }
+.lede { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 32px; margin-bottom: 22px; }
+.lede h1 { font-size: clamp(28px, 4.2vw, 42px); font-weight: 800; max-width: 22ch; }
+.lede p { margin: 6px 0 0; color: var(--muted); max-width: 60ch; }
+
+/* check view */
+.grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px; align-items: start; }
+@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+
+.examples { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
+.chip { font: 500 13px var(--f-body); border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+.chip:hover { border-color: var(--accent); }
+
+/* the manufacturer label */
+.label { background: var(--surface); border: 1.5px solid var(--ink); border-radius: 4px; padding: 0; position: relative; }
+.label-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1.5px solid var(--ink); font: 600 11.5px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; }
+.label-head .warn { display: inline-flex; align-items: center; gap: 6px; }
+.label-body { padding: 14px 16px 18px; display: grid; gap: 14px; }
+.field { display: grid; gap: 5px; min-width: 0; }
+.field > label, .field > .flabel { font: 600 11px var(--f-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.field .hint { font-size: 12.5px; color: var(--muted); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 420px) { .row2 { grid-template-columns: 1fr; } }
+input[type="text"], input[type="number"], select, textarea {
+  width: 100%; font: 500 15px var(--f-mono); color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-bottom: 1.5px solid var(--ink); border-radius: 3px 3px 0 0; padding: 8px 10px;
+}
+select { font-family: var(--f-body); font-weight: 500; }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: .75; }
+.seg { display: flex; flex-wrap: wrap; gap: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; width: fit-content; max-width: 100%; }
+.seg label { position: relative; }
+.seg input { position: absolute; opacity: 0; inset: 0; }
+.seg span { display: block; padding: 6px 12px; font-size: 13.5px; font-weight: 500; cursor: pointer; border-right: 1px solid var(--line); background: var(--surface); }
+.seg label:last-child span { border-right: 0; }
+.seg input:checked + span { background: var(--ink); color: var(--surface); }
+.seg input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: -2px; }
+.extras { display: grid; gap: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.extras:empty { display: none; }
+
+/* the hang tag */
+.tag { position: relative; background: var(--tag); color: var(--tag-ink); border-radius: 10px 10px 10px 10px; padding: 22px 22px 20px 64px; border: 1px solid var(--tag-line);
+  clip-path: polygon(34px 0, 100% 0, 100% 100%, 34px 100%, 0 calc(100% - 34px), 0 34px); }
+.tag::before { content: ""; position: absolute; left: 20px; top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%; background: var(--bg); box-shadow: inset 0 0 0 2px var(--tag-line); }
+.tag .eyebrow { font: 600 11px var(--f-mono); letter-spacing: .09em; text-transform: uppercase; opacity: .8; }
+.tag .verdict { display: flex; align-items: center; gap: 12px; margin: 6px 0 4px; }
+.tag .verdict h2 { font-size: clamp(26px, 3.6vw, 36px); font-weight: 800; font-stretch: 75%; letter-spacing: .005em; }
+.tag .what { font: 500 14px var(--f-mono); word-break: break-word; }
+.dot { width: 18px; height: 18px; border-radius: 50%; flex: none; border: 3px solid var(--surface); box-shadow: 0 0 0 1.5px currentColor; }
+.v-stop .dot { background: var(--stop); color: var(--stop); }
+.v-check .dot { background: var(--check); color: var(--check); }
+.v-clear .dot { background: var(--ok); color: var(--ok); }
+.tag .meta { margin-top: 10px; font-size: 12.5px; opacity: .85; }
+@media (max-width: 480px) { .tag { padding-left: 50px; } .tag::before { left: 14px; } }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px 18px; }
+.stack { display: grid; gap: 16px; }
+.panel h3 { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+.findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.finding { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; padding: 12px 14px; border-radius: 6px; background: var(--bg); border-left: 4px solid var(--info); }
+.finding.l-stop { border-left-color: var(--stop); background: var(--stop-bg); }
+.finding.l-check { border-left-color: var(--check); background: var(--check-bg); }
+.finding.l-ok { border-left-color: var(--ok); background: var(--ok-bg); }
+.finding.l-info { border-left-color: var(--info); background: var(--info-bg); }
+.pill { font: 600 10.5px var(--f-mono); letter-spacing: .07em; text-transform: uppercase; padding: 3px 7px; border-radius: 4px; white-space: nowrap; align-self: start; margin-top: 2px; border: 1px solid currentColor; }
+.l-stop .pill, .pill.l-stop { color: var(--stop); }
+.l-check .pill, .pill.l-check { color: var(--check); }
+.l-ok .pill, .pill.l-ok { color: var(--ok); }
+.l-info .pill, .pill.l-info { color: var(--info); }
+.finding b { display: block; font-weight: 700; }
+.finding p { margin: 2px 0 0; }
+.finding .recall { margin-top: 8px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 5px; font-size: 13.5px; display: grid; gap: 4px; }
+.recall .rmeta { font: 500 11.5px var(--f-mono); color: var(--muted); letter-spacing: .02em; }
+.recall .note { color: var(--check); font-style: italic; }
+.checklist { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.checklist li::marker { color: var(--muted); }
+.copybox { display: grid; gap: 8px; }
+.copybox textarea { font: 400 13.5px/1.5 var(--f-body); min-height: 96px; resize: vertical; background: var(--bg); }
+.btn { font: 600 14px var(--f-body); border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); padding: 8px 14px; border-radius: 6px; cursor: pointer; width: fit-content; }
+.btn.ghost { background: transparent; color: var(--accent); }
+.btn:hover { filter: brightness(1.07); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 620px) { .two { grid-template-columns: 1fr; } }
+.links { display: flex; flex-wrap: wrap; gap: 8px 16px; font-weight: 600; font-size: 14px; }
+.small { font-size: 12.5px; color: var(--muted); }
+.datastrip { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 500 12px var(--f-mono); color: var(--muted); margin-top: 18px; }
+
+/* batch */
+.batch-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 28px; align-items: start; }
+@media (max-width: 900px) { .batch-grid { grid-template-columns: minmax(0, 1fr); } }
+#batchText { min-height: 300px; font-size: 13px; line-height: 1.6; white-space: pre; overflow-x: auto; }
+.tally { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.tally button { display: flex; align-items: baseline; gap: 8px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; font: 500 13px var(--f-body); }
+.tally button strong { font: 800 26px/1 var(--f-display); font-stretch: 80%; font-variant-numeric: tabular-nums; }
+.tally button[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.tally .t-stop strong { color: var(--stop); } .tally .t-check strong { color: var(--check); } .tally .t-clear strong { color: var(--ok); }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 11px var(--f-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); background: var(--bg); position: sticky; top: 0; }
+tr:last-child td { border-bottom: 0; }
+td.item { min-width: 180px; } td.item small { display: block; color: var(--muted); font-family: var(--f-mono); font-size: 11.5px; }
+td.why { min-width: 240px; } td.why ul { margin: 0; padding-left: 16px; }
+td .open { font-size: 12.5px; font-weight: 600; }
+
+/* why */
+.doc { max-width: 760px; display: grid; gap: 28px; }
+.doc section { display: grid; gap: 10px; }
+.doc h2 { font-size: 26px; font-weight: 800; }
+.doc p, .doc li { max-width: 68ch; }
+.doc p { margin: 0; }
+.doc ul, .doc ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+.stat strong { display: block; font: 800 30px/1.05 var(--f-display); font-stretch: 78%; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 13px; color: var(--muted); }
+.stat a { font-size: 12px; }
+.cmp { min-width: 560px; }
+.cmp td:first-child { font-weight: 600; }
+.yes { color: var(--ok); font-weight: 700; } .no { color: var(--muted); } .part { color: var(--check); font-weight: 600; }
+.sources { font-size: 13px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tag { transition: background-color .2s; }
+  .result-enter { animation: rise .25s ease-out; }
+  @keyframes rise { from { transform: translateY(4px); opacity: .6; } to { transform: none; opacity: 1; } }
+}
+</style>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="mark" href="#check" aria-label="Passdown home">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M8 2h18a2 2 0 0 1 2 2v22a2 2 0 0 1-2 2H8L2 22V8z" fill="var(--tag)" stroke="var(--ink)" stroke-width="1.6"/><circle cx="8.5" cy="15" r="2.2" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.4"/><path d="M14 15.5l3.2 3.2L23 11" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><b>Passdown</b><br><span>Secondhand kids' gear, checked</span></div>
+    </a>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#check" data-view="check">Check an item</a>
+      <a href="#batch" data-view="batch">Sales &amp; resellers</a>
+      <a href="#why" data-view="why">Why Passdown</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ===================== CHECK ===================== -->
+<section id="view-check" data-viewpanel="check">
+  <div class="lede">
+    <div>
+      <h1>Is this safe to pass down?</h1>
+      <p>Before you buy, sell or hand down baby and kids' gear, check it against recalls, federal bans and expiry rules. Fill in the label details. The result updates as you type.</p>
+    </div>
+  </div>
+
+  <div class="grid">
+    <form id="itemForm" autocomplete="off" novalidate>
+      <div class="examples" aria-label="Examples">
+        <span>Try:</span>
+        <button type="button" class="chip" data-example="rnp">Rock 'n Play, 2017</button>
+        <button type="button" class="chip" data-example="seat">Car seat, 2017</button>
+        <button type="button" class="chip" data-example="crib">Crib, 2010</button>
+        <button type="button" class="chip" data-example="hoodie">Hoodie, size 6</button>
+        <button type="button" class="chip" data-example="stroller">Stroller, 2023</button>
+      </div>
+      <div class="label">
+        <div class="label-head"><span>Product label</span><span class="warn">Copy from the sticker</span></div>
+        <div class="label-body">
+          <div class="field">
+            <label for="f-cat">What is it?</label>
+            <select id="f-cat" name="cat"></select>
+          </div>
+          <div class="row2">
+            <div class="field"><label for="f-brand">Brand</label><input id="f-brand" name="brand" type="text" placeholder="Fisher-Price"></div>
+            <div class="field"><label for="f-made">Date of manufacture</label><input id="f-made" name="made" type="text" inputmode="numeric" placeholder="YYYY-MM"></div>
+          </div>
+          <div class="field"><label for="f-model">Model name or number</label><input id="f-model" name="model" type="text" placeholder="Rock 'n Play Sleeper / CHP55"></div>
+          <div class="extras" id="extras"></div>
+        </div>
+      </div>
+      <div class="datastrip" id="dataStrip">Loading recall data…</div>
+    </form>
+
+    <div id="result" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== BATCH ===================== -->
+<section id="view-batch" data-viewpanel="batch" hidden>
+  <div class="lede">
+    <div>
+      <h1>Screen a whole drop-off</h1>
+      <p>For consignment sales, thrift stores, swap events and resellers. Paste your intake list, or export one from your tagging software, and Passdown flags recalled, banned and expired items before they reach the sales floor.</p>
+    </div>
+  </div>
+  <div class="batch-grid">
+    <div class="stack">
+      <div class="field">
+        <label for="batchText">Intake list, one item per line</label>
+        <textarea id="batchText" spellcheck="false"></textarea>
+        <span class="hint">Columns: <code>category, brand, model, made (YYYY-MM), expires (car seats)</code>. Commas or tabs both work, so you can paste straight from a spreadsheet.</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" type="button" id="batchRun">Check list</button>
+        <button class="btn ghost" type="button" id="batchSample">Load sample</button>
+      </div>
+    </div>
+    <div>
+      <div class="tally" id="tally"></div>
+      <div class="tablewrap"><table id="batchTable"><thead><tr><th>Result</th><th>Item</th><th>Why</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center">
+        <button class="btn ghost" type="button" id="copyFlagged">Copy pull list</button>
+        <span class="small" id="copyFlaggedMsg"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== WHY ===================== -->
+<section id="view-why" data-viewpanel="why" hidden>
+  <div class="doc">
+    <section>
+      <h1 style="font-size:clamp(28px,4vw,40px);font-weight:800">Why Passdown exists</h1>
+      <p>Most parents buy some baby gear secondhand. The safety information they need is public, but it's scattered across three federal agencies, a decade of rule changes and labels stuck under car seats. Nobody joins it up at the moment of sale. Passdown does, for the parent on Marketplace and for the volunteer checking in 400 items at a church consignment sale.</p>
+    </section>
+
+    <section>
+      <h2>The problem, in numbers</h2>
+      <div class="stats">
+        <div class="stat"><strong>~1,000</strong><span>takedown requests a month CPSC sent Meta for recalled Boppy loungers alone</span><br><a href="https://www.cpsc.gov/About-CPSC/Commissioner/Richard-Trumka/Statement/Two-More-Infant-Deaths-in-the-Recalled-Boppy-Newborn-Lounger-Facebook-Marketplace-Must-Do-More-To-Stop-Further-Sales">CPSC</a></div>
+        <div class="stat"><strong>66%</strong><span>of new and expecting parents bought secondhand baby gear (What to Expect survey)</span><br><a href="https://www.modernretail.co/technology/why-secondhand-kids-marketplaces-like-goodbuygear-and-kidsy-are-bringing-on-new-brands/">Modern Retail</a></div>
+        <div class="stat"><strong>~1,200</strong><span>seasonal consignment events in the US, most of them selling kids' items</span><br><a href="https://cea8.wildapricot.org">Consignment Events Assoc.</a></div>
+        <div class="stat"><strong>4 of 4</strong><span>major marketplaces got Consumer Reports' lowest rating for letting banned baby products be listed</span><br><a href="https://www.consumerreports.org/product-safety/recalled-products-are-being-sold-on-craigslist-facebook-marketplace/">Consumer Reports</a></div>
+      </div>
+      <p>Selling a recalled product is illegal, new or used. Yet the official advice to sellers is "search cpsc.gov," one item at a time. A recall notice describes products by model number and date range, while sellers know the item as "the grey Graco seat." The landmark recalls that kill babies (the Rock 'n Play, the Boppy lounger, drop-side cribs) are years old, which is exactly the age of the gear being resold.</p>
+    </section>
+
+    <section>
+      <h2>Who it's for</h2>
+      <ul>
+        <li><b>Parents buying used.</b> A 30-second check plus the exact message to send the seller asking for a label photo. Free.</li>
+        <li><b>People selling or handing down.</b> A plain-English "safety check" note to paste into the listing, which builds trust and helps the item sell faster.</li>
+        <li><b>Consignment events, thrift stores and swap groups (the paying customer).</b> Today they hand consignors a recall waiver, or keep a binder of printed notices. Passdown screens the whole intake list, writes the pull list, and can re-check sold items when new recalls land.</li>
+        <li><b>Resale marketplaces (later).</b> The same engine as a listing-time API.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>What exists today</h2>
+      <div class="tablewrap">
+        <table class="cmp">
+          <thead><tr><th>Option</th><th>Older recalls</th><th>Bans and expiry rules</th><th>Batch intake</th><th>Plain-English verdict</th></tr></thead>
+          <tbody>
+            <tr><td>cpsc.gov / Recalls.gov search</td><td class="yes">Yes</td><td class="no">No</td><td class="no">No</td><td class="no">No</td></tr>
+            <tr><td>NHTSA car seat lookup</td><td class="yes">Car seats only</td><td class="no">No</td><td class="no">No</td><td class="no">No</td></tr>
+            <tr><td>KindlyKiddo recall tracker</td><td class="part">Last 12–24 months</td><td class="no">No</td><td class="no">No</td><td class="no">No</td></tr>
+            <tr><td>Franchise in-house lists (e.g. JBF)</td><td class="part">Staff-maintained</td><td class="part">Policy docs</td><td class="part">Manual</td><td class="no">No</td></tr>
+            <tr><td>Generic recall apps</td><td class="part">Varies</td><td class="no">No</td><td class="no">No</td><td class="no">No</td></tr>
+            <tr><td><b>Passdown</b></td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The gap is the rules layer, not the recall list. A 2009 crib can have no recall and still be illegal to resell. A car seat can be recall-free and expired. A size-6 hoodie can break a federal drawstring rule. No consumer or reseller tool checks these.</p>
+    </section>
+
+    <section>
+      <h2>How it makes money</h2>
+      <ul>
+        <li><b>Free</b> for individual checks, which is the acquisition channel and the public good.</li>
+        <li><b>Per-event pricing for consignment sales,</b> around $49 a sale (two a year) for batch screening, consignor-facing check links and a recall re-check of sold items. 1,200 events × 2 sales × $49 ≈ $118k ARR at full penetration of the independent segment. This is a wedge, not the business.</li>
+        <li><b>Store and franchise plans</b> for kids' resale chains and thrift networks, with tagging-software integrations.</li>
+        <li><b>Marketplace API,</b> priced per listing checked. This is where the larger revenue is, and the regulatory pressure on Meta and others gives them a reason to buy.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>What's built tonight, and what's next</h2>
+      <ol>
+        <li><b>Built:</b> recall matcher (brand, model and date aware), category rules engine for 16 product types, car seat expiry maths, seller message and listing note, batch screening with a pull list, and 21 automated tests.</li>
+        <li><b>Built:</b> a recall dataset of the last 13 months of children's recalls from CPSC, NHTSA and FDA (via KindlyKiddo's CC0 feed), plus 11 landmark older recalls that still turn up for sale.</li>
+        <li><b>Next:</b> a small server proxy to the full CPSC recall API (all years) and NHTSA's child-seat recalls. The CPSC proxy is written and tested against sample data but not yet deployed. This page can't call those APIs directly.</li>
+        <li><b>Next:</b> photo of the label → model number and date read automatically.</li>
+        <li><b>Next:</b> pilot with 3 independent consignment sales for the spring 2027 season. Measure items screened, items pulled, and minutes saved at check-in.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Risks</h2>
+      <ul>
+        <li><b>False reassurance.</b> A "no problems found" result can't prove an item is safe. Passdown never certifies, always shows its data coverage, and always links the official search.</li>
+        <li><b>Model-number matching</b> is fuzzy. Matches are shown as "likely" or "possible" with the reason, and the person confirms against the notice.</li>
+        <li><b>Rule accuracy.</b> The rules cite specific federal standards and should be reviewed by a product-safety lawyer before a paid launch.</li>
+      </ul>
+    </section>
+
+    <section class="sources">
+      <h2 style="font-size:18px">Sources</h2>
+      <ul>
+        <li><a href="https://www.cpsc.gov/About-CPSC/Commissioner/Richard-Trumka/Statement/Two-More-Infant-Deaths-in-the-Recalled-Boppy-Newborn-Lounger-Facebook-Marketplace-Must-Do-More-To-Stop-Further-Sales">CPSC: Two more infant deaths in recalled Boppy lounger; Facebook Marketplace must do more</a></li>
+        <li><a href="https://www.cpsc.gov/Business--Manufacturing/Business-Education/ResaleThrift-Stores-Information-Center">CPSC Resale/Thrift Stores Information Center</a></li>
+        <li><a href="https://www.consumerreports.org/product-safety/recalled-products-are-being-sold-on-craigslist-facebook-marketplace/">Consumer Reports: recalled products sold on Craigslist and Facebook Marketplace</a></li>
+        <li><a href="https://www.modernretail.co/technology/why-secondhand-kids-marketplaces-like-goodbuygear-and-kidsy-are-bringing-on-new-brands/">Modern Retail: secondhand kids' marketplaces</a></li>
+        <li><a href="https://www.mintel.com/press-centre/pre-owned-baby-durables-marketplace-grows-as-24-of-us-parents-shop-at-secondhand-stores">Mintel: pre-owned baby durables</a></li>
+        <li><a href="https://cea8.wildapricot.org">Consignment Events Association</a> and <a href="https://www.jbfsale.com/safetyRecallInfo.jsp">JBF safety &amp; recall policy</a></li>
+        <li><a href="https://github.com/kindlykiddo/kids-product-recalls">KindlyKiddo kids' product recall data (CC0)</a></li>
+      </ul>
+    </section>
+  </div>
+</section>
+</main>
+
+<script src="core.js"></script>
+<script>
+(function () {
+  "use strict";
+  const P = window.Passdown;
+  const $ = (s, el = document) => el.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let RECALLS = [];
+  let META = null;
+
+  // ---------- routing ----------
+  const VIEWS = ["check", "batch", "why"];
+  function route() {
+    const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "check";
+    document.querySelectorAll("[data-viewpanel]").forEach((el) => { el.hidden = el.dataset.viewpanel !== v; });
+    document.querySelectorAll("nav.tabs a").forEach((a) => { if (a.dataset.view === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    if (v === "batch" && !batchRan && RECALLS.length) runBatch();
+  }
+  window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });
+
+  // ---------- form ----------
+  const catSel = $("#f-cat");
+  for (const [k, c] of Object.entries(P.CATS)) catSel.add(new Option(c.name, k));
+
+  const yn = (name, label, opts, hint) => ({ name, label, opts, hint });
+  const FIELD_DEFS = {
+    expires: { name: "expires", label: "Expiration date on the seat", type: "text", placeholder: "YYYY-MM", hint: "\"Do not use after…\". Leave blank if you only know the lifespan." },
+    lifeYears: { name: "lifeYears", label: "Or: lifespan from the manual (years)", type: "number", placeholder: "e.g. 7" },
+    crash: yn("crash", "Ever been in a crash?", [["no", "No"], ["yes", "Yes"], ["unknown", "Don't know"]]),
+    parts: yn("parts", "Manual and all parts?", [["yes", "Yes"], ["no", "No"], ["unknown", "Not sure"]]),
+    dropSide: yn("dropSide", "Does a side slide or fold down?", [["no", "No"], ["yes", "Yes"], ["unsure", "Not sure"]]),
+    sleeperKind: yn("sleeperKind", "Which kind?", [["bassinet", "Bassinet"], ["inclined", "Inclined sleeper"], ["lounger", "Lounger"], ["nursing", "Nursing pillow"], ["inbed", "In-bed / nest"]]),
+    inclined: yn("inclined", "Is the head end raised?", [["no", "Flat"], ["yes", "Raised"], ["unsure", "Not sure"]]),
+    bumperKind: yn("bumperKind", "What is it made of?", [["padded", "Padded"], ["mesh", "Mesh liner"]]),
+    anchor: yn("anchor", "Comes with a wall-anchor kit?", [["yes", "Yes"], ["no", "No"]]),
+    smallParts: yn("smallParts", "Small or detachable parts?", [["no", "No"], ["yes", "Yes"]]),
+    buttonBattery: yn("buttonBattery", "Button or coin battery?", [["no", "No"], ["yes", "Yes"]]),
+    magnets: yn("magnets", "Magnets?", [["no", "No"], ["yes", "Yes"]]),
+    drawstring: yn("drawstring", "Drawstrings?", [["none", "None"], ["hood", "Hood or neck"], ["waist", "Waist or hem"]]),
+    size: { name: "size", label: "Size", type: "text", placeholder: "e.g. 5T, 8, M" },
+    gateKind: yn("gateKind", "How does it mount?", [["hardware", "Screwed in"], ["pressure", "Pressure"], ["accordion", "Accordion / expanding"]]),
+    certSticker: yn("certSticker", "CPSC sticker inside?", [["yes", "Yes"], ["no", "No"]]),
+  };
+  function renderExtras(values = {}) {
+    const cat = P.CATS[catSel.value];
+    const box = $("#extras");
+    const pairs = [];
+    let html = "";
+    for (const key of cat.fields) {
+      const d = FIELD_DEFS[key];
+      const id = "x-" + key;
+      if (d.opts) {
+        html += `<div class="field"><span class="flabel" id="${id}-l">${esc(d.label)}</span><div class="seg" role="radiogroup" aria-labelledby="${id}-l">` +
+          d.opts.map(([v, l]) => `<label><input type="radio" name="${key}" id="${id}-${v}" value="${v}"${values[key] === v ? " checked" : ""}><span>${esc(l)}</span></label>`).join("") + `</div></div>`;
+      } else {
+        const f = `<div class="field"><label for="${id}">${esc(d.label)}</label><input id="${id}" name="${key}" type="${d.type}" placeholder="${esc(d.placeholder || "")}" value="${esc(values[key] || "")}"${d.type === "number" ? ' min="1" max="15" step="1"' : ""}>${d.hint ? `<span class="hint">${esc(d.hint)}</span>` : ""}</div>`;
+        pairs.push(f);
+        if (pairs.length === 2 || key === "size") { html += `<div class="row2">${pairs.join("")}</div>`; pairs.length = 0; }
+      }
+    }
+    if (pairs.length) html += pairs.join("");
+    box.innerHTML = html;
+  }
+  function readItem() {
+    const fd = new FormData($("#itemForm"));
+    const extras = {};
+    for (const key of P.CATS[catSel.value].fields) { const v = fd.get(key); if (v) extras[key] = String(v).trim(); }
+    return { cat: catSel.value, brand: String(fd.get("brand") || "").trim(), model: String(fd.get("model") || "").trim(), made: String(fd.get("made") || "").trim(), extras };
+  }
+
+  const EXAMPLES = {
+    rnp: { cat: "sleeper", brand: "Fisher-Price", model: "Rock 'n Play Sleeper", made: "2017-05", extras: { sleeperKind: "inclined", inclined: "yes" } },
+    seat: { cat: "car-seat", brand: "Graco", model: "SnugRide 35 Lite", made: "2017-03", extras: { lifeYears: "7", crash: "unknown", parts: "yes" } },
+    crib: { cat: "crib", brand: "Delta Children", model: "Eclipse crib", made: "2010-02", extras: { dropSide: "no" } },
+    hoodie: { cat: "clothing", brand: "Old Navy", model: "Pullover hoodie", made: "", extras: { drawstring: "hood", size: "6" } },
+    stroller: { cat: "stroller", brand: "UPPAbaby", model: "Vista V2", made: "2023-05", extras: {} },
+  };
+  function loadItem(it) {
+    catSel.value = it.cat; $("#f-brand").value = it.brand; $("#f-model").value = it.model; $("#f-made").value = it.made;
+    renderExtras(it.extras); update(true);
+  }
+  document.querySelectorAll("[data-example]").forEach((b) => b.addEventListener("click", () => loadItem(EXAMPLES[b.dataset.example])));
+  catSel.addEventListener("change", () => { renderExtras(); update(true); });
+  let t;
+  $("#itemForm").addEventListener("input", (e) => { if (e.target === catSel) return; clearTimeout(t); t = setTimeout(() => update(false), 160); });
+  $("#itemForm").addEventListener("submit", (e) => e.preventDefault());
+
+  // ---------- result ----------
+  const LEVEL_WORD = { stop: "Stop", check: "Check", ok: "OK", info: "Note" };
+  function recallBlock(f) {
+    const r = f.recall, m = f.match;
+    return `<div class="recall"><span class="rmeta">${esc(r.agency)} · ${esc(P.fmtDate(r.date))}${r.source === "landmark" ? " · landmark recall" : " · #" + esc(r.id)} · matched on: ${esc(m.matched.join(", ") || "brand")}</span>
+      <span>${esc(r.title)}</span>
+      <span><b>Hazard:</b> ${esc(r.hazard)}</span>
+      <span><b>Remedy:</b> ${esc(r.remedy)}</span>
+      ${m.note ? `<span class="note">${esc(m.note)}</span>` : ""}
+      <a href="${esc(r.url)}" target="_blank" rel="noopener">${r.source === "landmark" ? "Find the official notice" : "Read the official notice"} ↗</a></div>`;
+  }
+  function update(animate) {
+    if (!RECALLS.length) return;
+    const item = readItem();
+    const res = P.check(item, RECALLS, new Date());
+    const V = P.VERDICTS[res.verdict];
+    const hasInput = item.brand || item.model;
+    const what = P.describe(item) + (item.made ? ` · made ${item.made}` : "");
+    const findings = res.findings.length ? res.findings : [{ level: "info", title: hasInput ? "Nothing in Passdown's data" : "Add the brand and model", body: hasInput ? "No recall in Passdown's data matches, and no category rule applies. Still confirm with the official search below." : "Copy them from the label so Passdown can match recalls." }];
+    const html = `
+      <div class="stack ${animate ? "result-enter" : ""}">
+        <div class="tag v-${res.verdict}">
+          <div class="eyebrow">Passdown check · ${esc(res.cat.name)}</div>
+          <div class="verdict"><span class="dot" aria-hidden="true"></span><h2>${esc(V.long)}</h2></div>
+          <div class="what">${esc(what)}</div>
+          <div class="meta">Checked ${RECALLS.length} recall records${res.matches.length ? `, ${res.matches.length} to review` : ", none matching"}, plus ${esc(res.cat.name.toLowerCase())} safety rules.</div>
+        </div>
+        <div class="panel">
+          <h3>What we found</h3>
+          <ul class="findings">${findings.map((f) => `<li class="finding l-${f.level}"><span class="pill">${LEVEL_WORD[f.level]}</span><div><b>${esc(f.title)}</b>${f.body ? `<p>${esc(f.body)}</p>` : ""}${f.recall ? recallBlock(f) : ""}</div></li>`).join("")}</ul>
+        </div>
+        <div class="panel">
+          <h3>Inspect it in person</h3>
+          <ul class="checklist">${res.checklist.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>
+        </div>
+        <div class="two">
+          <div class="panel copybox">
+            <h3>Buying? Ask the seller</h3>
+            <textarea id="msgSeller" readonly aria-label="Message to the seller">${esc(P.sellerMessage(item))}</textarea>
+            <button class="btn" type="button" data-copy="msgSeller">Copy message</button>
+          </div>
+          <div class="panel copybox">
+            <h3>Selling? Add to your listing</h3>
+            <textarea id="msgListing" readonly aria-label="Note for your listing">${esc(P.listingNote(res))}</textarea>
+            <button class="btn" type="button" data-copy="msgListing">Copy note</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Confirm with the official sources</h3>
+          <div class="links">${P.officialLinks(item).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join("")}</div>
+          <p class="small" style="margin:10px 0 0">Passdown is a screening aid, not a certification. Recalls are listed by model number and date range, so the official notice always has the final word.</p>
+        </div>
+      </div>`;
+    $("#result").innerHTML = html;
+  }
+
+  // copy buttons (delegated)
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-copy]");
+    if (!b) return;
+    const ta = document.getElementById(b.dataset.copy);
+    const old = b.textContent;
+    try { await navigator.clipboard.writeText(ta.value); b.textContent = "Copied"; }
+    catch { ta.focus(); ta.select(); b.textContent = "Selected. Press Ctrl+C to copy"; }
+    setTimeout(() => { b.textContent = old; }, 1800);
+  });
+
+  // ---------- batch ----------
+  const SAMPLE = [
+    "category,brand,model,made,expires",
+    "car seat,Graco,SnugRide 35 Lite,2017-03,2024-03",
+    "car seat,Chicco,KeyFit 30,2023-08,2030-08",
+    "swing,4moms,mamaRoo 4,2019-06",
+    "sleeper,Fisher-Price,Rock 'n Play Sleeper,2016-10",
+    "lounger,Boppy,Newborn Lounger,2020-04",
+    "crib,Stork Craft,Drop-side crib,2008-05",
+    "crib,Babyletto,Hudson 3-in-1 crib,2019-11",
+    "dresser,IKEA,MALM 3-drawer chest,2015-02",
+    "stroller,UPPAbaby,Cruz V2,2022-04",
+    "high chair,Graco,Blossom 6-in-1,2021-09",
+    "toy,Melissa & Doug,Wooden stacking blocks,2007",
+    "sterilizer,Baby Brezza,Superfast sterilizer dryer,2025-03",
+    "bumper,Pottery Barn Kids,Padded crib bumper,2018",
+    "stroller,Maclaren,Volo stroller,2008",
+  ].join("\n");
+  $("#batchText").value = SAMPLE;
+  $("#batchSample").addEventListener("click", () => { $("#batchText").value = SAMPLE; runBatch(); });
+  $("#batchRun").addEventListener("click", runBatch);
+  let batchRan = false, batchRows = [], batchFilter = "all";
+  function runBatch() {
+    batchRan = true;
+    const items = P.parseBatch($("#batchText").value);
+    const now = new Date();
+    batchRows = items.map((it) => ({ it, res: P.check(it, RECALLS, now) }));
+    renderBatch();
+  }
+  function renderBatch() {
+    const counts = { stop: 0, check: 0, clear: 0 };
+    batchRows.forEach((r) => counts[r.res.verdict]++);
+    $("#tally").innerHTML = [["all", "All items", batchRows.length, ""], ["stop", "Pull from sale", counts.stop, "t-stop"], ["check", "Check by hand", counts.check, "t-check"], ["clear", "No problems found", counts.clear, "t-clear"]]
+      .map(([k, l, n, c]) => `<button type="button" class="${c}" data-filter="${k}" aria-pressed="${batchFilter === k}"><strong>${n}</strong>${l}</button>`).join("");
+    const rows = batchRows.filter((r) => batchFilter === "all" || r.res.verdict === batchFilter);
+    const order = { stop: 0, check: 1, clear: 2 };
+    rows.sort((a, b) => order[a.res.verdict] - order[b.res.verdict]);
+    $("#batchTable tbody").innerHTML = rows.map(({ it, res }) => {
+      const reasons = res.findings.filter((f) => f.level === res.verdict || (res.verdict === "clear" && f.level === "ok")).slice(0, 3);
+      return `<tr><td><span class="pill l-${res.verdict === "clear" ? "ok" : res.verdict}">${esc(P.VERDICTS[res.verdict].short)}</span></td>
+        <td class="item">${esc(P.describe(it))}<small>${esc(P.CATS[it.cat].name)}${it.made ? " · " + esc(it.made) : ""}</small></td>
+        <td class="why"><ul>${reasons.map((f) => `<li>${esc(f.title)}</li>`).join("") || "<li>No recall match or rule issue</li>"}</ul></td>
+        <td><a class="open" href="#check" data-open="${esc(batchRows.indexOf(batchRows.find((x) => x.it === it)))}">Details</a></td></tr>`;
+    }).join("") || `<tr><td colspan="4">No items in this group.</td></tr>`;
+  }
+  $("#tally").addEventListener("click", (e) => { const b = e.target.closest("[data-filter]"); if (!b) return; batchFilter = b.dataset.filter; renderBatch(); });
+  $("#batchTable").addEventListener("click", (e) => {
+    const a = e.target.closest("[data-open]"); if (!a) return;
+    const it = batchRows[+a.dataset.open].it;
+    loadItem({ cat: it.cat, brand: it.brand, model: it.model, made: it.made, extras: { ...it.extras } });
+  });
+  $("#copyFlagged").addEventListener("click", async () => {
+    const lines = batchRows.filter((r) => r.res.verdict === "stop").map(({ it, res }) => `PULL: ${P.describe(it)}${it.made ? " (" + it.made + ")" : ""} - ${res.findings.filter((f) => f.level === "stop").map((f) => f.title).join("; ")}`);
+    const checks = batchRows.filter((r) => r.res.verdict === "check").map(({ it, res }) => `CHECK: ${P.describe(it)}${it.made ? " (" + it.made + ")" : ""} - ${res.findings.filter((f) => f.level === "check").map((f) => f.title).join("; ")}`);
+    const text = [...lines, ...checks].join("\n") || "Nothing flagged.";
+    const msg = $("#copyFlaggedMsg");
+    try { await navigator.clipboard.writeText(text); msg.textContent = `Copied ${lines.length + checks.length} lines.`; }
+    catch { msg.textContent = "Copy isn't available here. Select the table instead."; }
+  });
+
+  // ---------- data ----------
+  async function loadData() {
+    const strip = $("#dataStrip");
+    try {
+      const res = await fetch("recalls.json");
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const d = await res.json();
+      RECALLS = d.recalls; META = d.meta;
+      const c = META.feedCoverage;
+      strip.innerHTML = `<span>Recall data: ${META.counts.recent} children's recalls, ${esc(P.fmtDate(c.startDate))} – ${esc(P.fmtDate(c.endDate))} (CPSC · NHTSA · FDA)</span><span>+ ${META.counts.landmark} landmark older recalls</span><span>Updated ${esc(META.feedFetchedAt.slice(0, 10))}</span>`;
+    } catch (err) {
+      strip.textContent = "Recall data didn't load, so only the category safety rules are running. Reload to try again.";
+      RECALLS = [{ id: "-", agency: "", date: "1900-01-01", title: "", firm: "", product: "", cat: "none", hazard: "", remedy: "", url: "" }];
+    }
+    loadItem(EXAMPLES.seat);
+    route();
+  }
+  route();
+  loadData();
+})();
+</script>

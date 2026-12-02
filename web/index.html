@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Passdown</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Check secondhand baby and kids' gear against recalls, federal bans and expiry rules before you buy, sell or hand it down.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="demoStrip" class="demo-strip" hidden></div>
+<header class="bar">
+  <div class="wrap">
+    <a class="mark" href="#check" aria-label="Passdown home">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M8 2h18a2 2 0 0 1 2 2v22a2 2 0 0 1-2 2H8L2 22V8z" fill="var(--tag)" stroke="var(--ink)" stroke-width="1.6"/><circle cx="8.5" cy="15" r="2.2" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.4"/><path d="M14 15.5l3.2 3.2L23 11" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><b>Passdown</b><br><span>Secondhand kids' gear, checked</span></div>
+    </a>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#check" data-nav="check">Check an item</a>
+      <a href="#gear" data-nav="gear">My gear</a>
+      <a href="#sales" data-nav="sales">For sales &amp; stores</a>
+      <a href="#pricing" data-nav="pricing">Pricing</a>
+    </nav>
+    <div class="acct" id="acct"></div>
+  </div>
+</header>
+<main class="wrap" id="view" tabindex="-1"><p class="loading">Loading Passdown…</p></main>
+<footer class="foot">
+  <div class="wrap">
+    <span>Passdown is a screening aid, not a certification. The official recall notice always has the final word.</span>
+    <span><a href="#about">Why Passdown</a> · <a href="https://www.cpsc.gov/Recalls" target="_blank" rel="noopener">CPSC recalls</a> · <a href="https://www.nhtsa.gov/recalls" target="_blank" rel="noopener">NHTSA car seats</a></span>
+  </div>
+</footer>
+<div id="modalRoot"></div>
+<script src="core.js"></script>
+<script src="domain.js"></script>
+<script src="api.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "passdown",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Safety checks for secondhand baby and kids' gear: recalls, bans and expiry rules.",
+  "type": "module",
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "start": "node --no-warnings server/index.mjs",
+    "dev": "INGEST_HOURS=0 node --no-warnings --watch server/index.mjs",
+    "test": "node --no-warnings --test test/*.test.mjs",
+    "ingest": "node --no-warnings scripts/ingest.mjs",
+    "build:data": "node scripts/build-data.mjs",
+    "build:demo": "node scripts/build-demo.mjs"
+  }
+}
