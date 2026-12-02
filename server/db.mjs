@@ -39,12 +39,24 @@ const MIGRATIONS = [
    CREATE TABLE usage (org_id INTEGER NOT NULL, period TEXT NOT NULL, items INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (org_id, period));
    CREATE TABLE payments (id TEXT PRIMARY KEY, org_id INTEGER, plan TEXT, amount INTEGER, created_at TEXT NOT NULL);
    CREATE TABLE ingest_runs (id INTEGER PRIMARY KEY, source TEXT NOT NULL, started_at TEXT NOT NULL, finished_at TEXT, added INTEGER, updated INTEGER, error TEXT);`,
+  // 2: subscription tracking, alert delivery state, per-event intake counter, and the indexes the hot queries need.
+  `ALTER TABLE orgs ADD COLUMN stripe_subscription_id TEXT;
+   ALTER TABLE alerts ADD COLUMN emailed_at TEXT;
+   ALTER TABLE events ADD COLUMN items_added INTEGER NOT NULL DEFAULT 0;
+   UPDATE events SET items_added = (SELECT COUNT(*) FROM event_items WHERE event_id = events.id);
+   CREATE UNIQUE INDEX alerts_gear_once ON alerts(user_id, gear_id, recall_id) WHERE gear_id IS NOT NULL;
+   CREATE UNIQUE INDEX alerts_item_once ON alerts(user_id, event_item_id, recall_id) WHERE event_item_id IS NOT NULL;
+   CREATE INDEX alerts_user ON alerts(user_id, read_at);
+   CREATE INDEX alerts_gear ON alerts(gear_id);
+   CREATE INDEX alerts_event_item ON alerts(event_item_id);
+   CREATE INDEX gear_user ON gear(user_id);
+   CREATE INDEX events_org ON events(org_id);`,
 ];
 
 export function openDb(path = process.env.DATABASE_PATH || "data/passdown.db") {
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
-  db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
+  db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
   db.exec("CREATE TABLE IF NOT EXISTS schema_version (v INTEGER NOT NULL)");
   const row = db.prepare("SELECT v FROM schema_version").get();
   let v = row ? row.v : 0;

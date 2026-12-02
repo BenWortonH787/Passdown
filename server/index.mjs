@@ -18,7 +18,8 @@ const seeded = recalls.seedIfEmpty(join(root, "data/seed-recalls.json"));
 if (seeded) console.log(`seeded ${seeded} recalls from the bundled dataset`);
 const ctx = { db, recalls, mailer: createMailer(), billing: createBilling() };
 const port = Number(process.env.PORT || 8080);
-createServer(createApp(ctx)).listen(port, () => console.log(`Passdown listening on :${port} with ${recalls.count} recalls`));
+const app = createApp(ctx);
+createServer((req, res) => { app(req, res).catch((e) => { console.error(e); res.destroy(); }); }).listen(port, () => console.log(`Passdown listening on :${port} with ${recalls.count} recalls`));
 
 const hours = Number(process.env.INGEST_HOURS ?? 24);
 if (hours > 0) {

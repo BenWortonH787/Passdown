@@ -20,9 +20,11 @@ One machine, one volume, about $5–$10 a month.
 ## Stripe
 
 - Dashboard → Developers → Webhooks → add endpoint `https://<your domain>/api/billing/webhook`
-- Events: `checkout.session.completed`, `customer.subscription.deleted`
+- Events: `checkout.session.completed`, `customer.subscription.deleted`, `invoice.paid`
 - Copy the signing secret into `STRIPE_WEBHOOK_SECRET`.
 - No products need creating: checkout sends the price with each session.
+- Dashboard → Settings → Billing → Customer portal: save the default settings once. The Account page's billing button opens this portal for cancelling, card changes and invoices.
+- Changing plan starts a new subscription and Passdown cancels the old one through the API. Test this once in Stripe test mode before going live; it has only been tested against a stub.
 
 ## Email (Resend)
 
@@ -31,6 +33,10 @@ Verify your sending domain in Resend, then set `RESEND_API_KEY` and `MAIL_FROM`.
 ## Custom domain
 
 `fly certs add passdown.example`, then point the DNS records it prints at Fly and update `BASE_URL`.
+
+## Recall data
+
+The app imports recalls every 24 hours and re-screens everything people are watching. Run imports through the admin endpoint above, not `npm run ingest`, on a live server: the command-line import writes to the database but the running server keeps its in-memory index until the next scheduled import.
 
 ## Backups
 

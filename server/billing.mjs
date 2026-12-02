@@ -8,7 +8,7 @@ const D = require("../shared/domain.js");
 export function createBilling({ secretKey = process.env.STRIPE_SECRET_KEY, webhookSecret = process.env.STRIPE_WEBHOOK_SECRET, baseUrl = process.env.BASE_URL || "http://localhost:8080", fetchImpl = fetch } = {}) {
   const configured = Boolean(secretKey);
 
-  async function stripe(path, params) {
+  async function stripe(path, params, method = "POST") {
     const body = new URLSearchParams();
     const add = (prefix, v) => {
       if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) add(prefix ? `${prefix}[${k}]` : k, x);
@@ -16,9 +16,9 @@ export function createBilling({ secretKey = process.env.STRIPE_SECRET_KEY, webho
     };
     add("", params);
     const res = await fetchImpl("https://api.stripe.com/v1/" + path, {
-      method: "POST",
+      method,
       headers: { Authorization: `Bearer ${secretKey}`, "Content-Type": "application/x-www-form-urlencoded" },
-      body,
+      ...(method === "POST" ? { body } : {}),
     });
     const json = await res.json();
     if (!res.ok) throw new Error((json.error && json.error.message) || `Stripe responded ${res.status}`);
@@ -57,13 +57,21 @@ export function createBilling({ secretKey = process.env.STRIPE_SECRET_KEY, webho
     return JSON.parse(raw);
   }
 
-  return { configured, createCheckout, verifyWebhook };
+  // Stripe's hosted page for cancelling, changing the card and downloading invoices.
+  async function createPortal({ org }) {
+    if (!org.stripe_customer_id) throw new Error("No billing account yet.");
+    const s = await stripe("billing_portal/sessions", { customer: org.stripe_customer_id, return_url: `${baseUrl}/#account` });
+    return { url: s.url };
+  }
+  const cancelSubscription = (id) => stripe("subscriptions/" + encodeURIComponent(id), {}, "DELETE");
+
+  return { configured, createCheckout, createPortal, cancelSubscription, verifyWebhook };
 }
 
 // Applies a completed purchase to an org. Shared by the webhook and the development shortcut.
 export function applyPurchase(db, { orgId, planId, paymentId, amount }) {
   const plan = D.PLANS[planId];
-  if (!plan) throw new Error("Unknown plan " + planId);
+  if (!plan || !plan.price) return false;
   if (paymentId) {
     const seen = db.prepare("SELECT 1 FROM payments WHERE id = ?").get(paymentId);
     if (seen) return false; // webhook retries are idempotent
@@ -73,11 +81,23 @@ export function applyPurchase(db, { orgId, planId, paymentId, amount }) {
     const org = db.prepare("SELECT plan FROM orgs WHERE id = ?").get(orgId);
     // A pass never downgrades a subscription; it only adds an event credit.
     const keep = org && (org.plan === "season" || org.plan === "store");
-    db.prepare(`UPDATE orgs SET plan = ?, event_credits = event_credits + 1 WHERE id = ?`).run(keep ? org.plan : "event", orgId);
+    // Bought mid-trial: the pass upgrades the event already started instead of leaving it capped at the free limit.
+    const started = org && org.plan === "free"
+      ? db.prepare("SELECT id FROM events WHERE org_id = ? AND item_limit = ? ORDER BY id DESC LIMIT 1").get(orgId, D.PLANS.free.itemsTotal) : null;
+    if (started) db.prepare("UPDATE events SET item_limit = ? WHERE id = ?").run(D.PLANS.event.itemsPerEvent, started.id);
+    db.prepare(`UPDATE orgs SET plan = ?, event_credits = event_credits + ? WHERE id = ?`).run(keep ? org.plan : "event", started ? 0 : 1, orgId);
   } else {
     const renews = new Date();
     if (plan.interval === "year") renews.setFullYear(renews.getFullYear() + 1); else renews.setMonth(renews.getMonth() + 1);
     db.prepare("UPDATE orgs SET plan = ?, plan_renews_at = ? WHERE id = ?").run(planId, renews.toISOString(), orgId);
   }
+  return true;
+}
+
+// A subscription ended: fall back to unused passes if there are any, otherwise to the free plan.
+export function endSubscription(db, subscriptionId) {
+  const org = db.prepare("SELECT id, event_credits FROM orgs WHERE stripe_subscription_id = ?").get(subscriptionId);
+  if (!org) return false; // not the subscription this org is on now (for example, the old one after a plan change)
+  db.prepare("UPDATE orgs SET plan = ?, plan_renews_at = NULL, stripe_subscription_id = NULL WHERE id = ?").run(org.event_credits > 0 ? "event" : "free", org.id);
   return true;
 }

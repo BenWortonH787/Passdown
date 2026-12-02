@@ -36,7 +36,8 @@ test("mamaRoo written as two words matches", () => {
 test("Expired car seat is a stop", () => {
   const r = run({ cat: "car-seat", brand: "Chicco", model: "KeyFit 30", made: "2017-02", extras: { lifeYears: "7", crash: "no", parts: "yes" } });
   assert.equal(r.verdict, "stop");
-  assert.ok(r.findings.some((f) => /^Expired Feb 2024/.test(f.title)));
+  assert.ok(r.findings.some((f) => /^Expired in Feb 2024/.test(f.title)));
+  assert.equal(r.headline, "Don't use or sell this");
 });
 
 test("In-date car seat with known history: only recall checks can raise it", () => {
@@ -58,7 +59,7 @@ test("Pre-2011 crib is a stop; 2015 crib is fine", () => {
 
 test("Crib with only year 2011 is a check, not a stop", () => {
   const r = rulesTitles({ cat: "crib", made: "2011", extras: { dropSide: "no" } });
-  assert.ok(r.some((t) => /around June 2011/.test(t)));
+  assert.ok(r.some((t) => /around the June 2011/.test(t)));
 });
 function rulesTitles(item) { return P.rulesFor({ brand: "", model: "", ...item }, TODAY).map((f) => f.title); }
 
@@ -91,17 +92,6 @@ test("Category guessing", () => {
   assert.equal(P.guessCategory("kids hoodie"), "clothing");
   assert.equal(P.guessCategory("baby gate"), "gate");
   assert.equal(P.guessCategory("dresser"), "furniture");
-});
-
-test("Batch parsing handles header, quotes and tabs", () => {
-  const items = P.parseBatch('category,brand,model,made\ncar seat,Graco,"SnugRide 35, Click Connect",2018-03,2025-03\ncrib\tStork Craft\tdrop side crib\t2008\n# comment\n');
-  assert.equal(items.length, 2);
-  assert.equal(items[0].cat, "car-seat");
-  assert.equal(items[0].model, "SnugRide 35, Click Connect");
-  assert.equal(items[0].extras.expires, "2025-03");
-  assert.equal(items[1].cat, "crib");
-  assert.equal(run(items[0]).verdict, "stop");
-  assert.equal(run(items[1]).verdict, "stop");
 });
 
 test("Text helpers", () => {
@@ -137,4 +127,95 @@ test("Matching never mutates recall records (they stay JSON-serializable)", () =
   const before = JSON.stringify(rec);
   P.matchRecalls({ cat: "sleeper", brand: "Fisher-Price", model: "Rock n Play", made: "" }, P.buildIndex([rec]));
   assert.equal(JSON.stringify(rec), before);
+});
+
+// ---------- free text, report card, coverage ----------
+const D = require("../shared/domain.js");
+const COV = { from: "2025-10-09", cpscFull: false, nhtsaFrom: "2025-10-09" };
+const IDX = P.buildIndex(DATA, COV);
+const ask = (q, made = "", extras = {}) => P.check(D.resolveItem({ q, made, extras }, IDX), IDX, TODAY);
+
+test("Free text is split into brand, product and type", () => {
+  assert.deepEqual(P.parseQuery("graco snugride 35 car seat", IDX), { brand: "Graco", model: "snugride 35 car seat", cat: "car-seat" });
+  assert.deepEqual(P.parseQuery("Melissa & Doug wooden blocks", IDX), { brand: "Melissa & Doug", model: "wooden blocks", cat: "toy" });
+  assert.equal(P.parseQuery("carters hoodie", IDX).brand, "Carter's");
+  assert.equal(P.parseQuery("Fisher Price Rock 'n Play", IDX).cat, "sleeper");
+  assert.equal(P.parseQuery("Kakgold 4WD remote control car", IDX).brand, "Kakgold", "brands seen in recall data are recognized too");
+  assert.equal(P.parseQuery("wooden stacking toy", IDX).brand, "");
+});
+
+test("Generic words alone never make a recall match", () => {
+  // "car seat" appears in the 2014 Graco buckle recall, but "SnugRide" does not.
+  const r = ask("Graco SnugRide 35 car seat", "2012");
+  assert.ok(!r.matches.some((m) => m.level === "likely"), JSON.stringify(r.matches.map((m) => [m.level, m.recall.product])));
+  // A different brand's "Pack N Play" mattress recall is not a match for a Graco Pack 'n Play.
+  assert.equal(ask("Graco Pack n Play", "2026-01").matches.filter((m) => m.level !== "brand").length, 0);
+});
+
+test("Same-brand recalls are grouped into one finding, and old ones are dropped", () => {
+  const r = ask("Evenflo Revolve360 car seat", "2026-01", { crash: "no" });
+  const group = r.findings.filter((f) => f.recalls);
+  assert.equal(group.length, 1);
+  assert.match(group[0].title, /^\d+ Evenflo car seat recalls? to rule out$/);
+  // Made after every Evenflo recall on file: nothing to rule out.
+  assert.equal(ask("Evenflo Revolve360 car seat", "2026-12", { crash: "no" }).findings.filter((f) => f.recalls).length, 0);
+});
+
+test("Report card has one row per area with a plain status", () => {
+  const r = ask("Graco SnugRide 35 car seat", "2017-03");
+  assert.deepEqual(r.report.map((x) => x.area), ["recall", "expiry", "history"]);
+  assert.equal(r.report.find((x) => x.area === "expiry").line, "About 9 years old: may be expired");
+  assert.equal(r.verdict, "check");
+  assert.match(r.headline, /^Check 3 things first$/);
+  assert.ok(r.steps.length >= 3 && r.steps.length <= 4);
+  const rnp = ask("Fisher-Price Rock 'n Play", "2017-05");
+  assert.deepEqual(rnp.report.map((x) => x.status), ["stop", "stop"]);
+  assert.equal(rnp.headline, "Don't use or sell this");
+});
+
+test("Car seat age stands in for a missing expiry date", () => {
+  assert.equal(ask("Nuna Pipa car seat", "2012", { crash: "no" }).verdict, "stop");
+  const young = ask("Nuna Pipa car seat", "2026-03", { crash: "no" });
+  assert.equal(young.verdict, "clear");
+  assert.equal(young.headline, "No problems found", "made inside our data coverage");
+});
+
+test("A clear result on an older item says the records are partial", () => {
+  const r = ask("UPPAbaby Vista stroller", "2021");
+  assert.equal(r.verdict, "clear");
+  assert.equal(r.headline, "No problems found so far");
+  assert.equal(r.report[0].status, "partial");
+  assert.match(r.steps[0].text, /^Search CPSC for recalls before Oct 2025/);
+  // With the full CPSC history loaded, the same item is a plain clear.
+  const full = P.buildIndex(DATA, { ...COV, cpscFull: true });
+  assert.equal(P.check(D.resolveItem({ q: "UPPAbaby Vista stroller", made: "2021" }, full), full, TODAY).headline, "No problems found");
+  // Car seats depend on NHTSA records, which CPSC history doesn't cover.
+  assert.equal(P.check(D.resolveItem({ q: "Nuna Pipa car seat", made: "2021", extras: { crash: "no", expires: "2030-01" } }, full), full, TODAY).report[0].status, "partial");
+});
+
+test("A fixable problem gets a fixable headline", () => {
+  const r = ask("Old Navy hoodie with a drawstring");
+  assert.equal(r.verdict, "stop");
+  assert.equal(r.headline, "Fix this before you use or sell it");
+  assert.match(r.steps[0].text, /^Pull the drawstring out/);
+});
+
+test("Unsafe links from a feed never reach the page", () => {
+  assert.equal(P.safeUrl("javascript:alert(1)"), "");
+  assert.equal(P.safeUrl("https://www.cpsc.gov/Recalls/2026/x"), "https://www.cpsc.gov/Recalls/2026/x");
+  assert.equal(D.recallLite({ id: "1", url: "data:text/html,x" }).url, "");
+});
+
+test("Intake parsing, event stats, pull list and CSV safety", () => {
+  const { items } = D.parseIntake('Tag,Consignor,Brand,Item,Type,Made\nA1,Jones,Graco,"SnugRide 35, Click Connect",car seat,2012\nB1,Lee,Fisher-Price,Rock \'n Play Sleeper,sleeper,2016');
+  assert.equal(items.length, 2);
+  assert.equal(items[0].item.model, "SnugRide 35, Click Connect");
+  assert.equal(items[0].item.cat, "car-seat");
+  const rows = items.map((x) => { const s = D.screen(x.item, IDX, TODAY); return { ...x, verdict: s.verdict, screening: s, status: s.verdict === "stop" ? "pulled" : s.verdict === "check" ? "intake" : "cleared" }; });
+  const st = D.eventStats(rows);
+  assert.deepEqual(st.counts, { total: 2, pulled: 2, decide: 0, selling: 0 });
+  assert.deepEqual(st.why.map((w) => [w.key, w.count]), [["recall", 1], ["expiry", 1]]);
+  assert.equal(st.consignors.length, 2);
+  assert.match(D.pullList("Spring Sale", rows), /PULL LIST: Spring Sale \(2 items\)[\s\S]*Jones \(1\)[\s\S]*\[ \] A1/);
+  assert.equal(D.toCSV([["=HYPERLINK(1)", "ok"]]), "'=HYPERLINK(1),ok\n");
 });

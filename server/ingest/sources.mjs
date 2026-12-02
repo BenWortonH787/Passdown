@@ -34,10 +34,10 @@ function splitTitle(title) {
 export { splitTitle };
 
 export function normalizeKindlyKiddo(feed) {
-  return (feed.recalls || []).map((r) => {
+  return (feed.recalls || []).filter((r) => r && typeof r.title === "string" && typeof r.id === "string").map((r) => {
     const { firm, product } = splitTitle(r.title);
     return { id: r.id, agency: r.agency, date: r.date, title: r.title, firm, product, models: null,
-      cat: CAT_MAP[r.category] || "other", hazard: r.hazard, remedy: r.remedy, url: r.url, source: "kindlykiddo" };
+      cat: CAT_MAP[r.category] || "other", hazard: r.hazard, remedy: r.remedy, url: P.safeUrl(r.url), source: "kindlykiddo" };
   });
 }
 export async function fetchKindlyKiddo(fetchImpl = fetch) {
@@ -65,7 +65,7 @@ export function normalizeCpsc(rec) {
     cat: P.dataCatFor((rec.Title || "") + " " + product),
     hazard: names(rec.Hazards).join(" ") || (rec.Description || "").slice(0, 400),
     remedy: names(rec.Remedies).join(" ") || "",
-    url: rec.URL || "",
+    url: P.safeUrl(rec.URL),
     source: "cpsc",
   };
 }
