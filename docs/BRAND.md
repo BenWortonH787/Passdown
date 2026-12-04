@@ -14,10 +14,11 @@ Neither is here to learn a tool. Both are here for an answer.
 ## Principles
 
 1. **One thing at a time.** A screen asks for one input or gives one answer. Never open with a form. Questions arrive one by one, each with big tap targets and a way to say "I don't know".
-2. **Calm first, then specific.** A new visitor sees a welcome, never a warning. Alarm colors appear only on a real result, and always say what to do next.
-3. **Plain words.** Write the way a friend who knows the rules would talk. If a word needs explaining, replace it.
-4. **Honest, never falsely reassuring.** Say "No problems found", not "Safe". Say how far back the records go when they don't go back far enough.
-5. **Thumb-sized.** Buttons and options are at least 48px tall. Body text is 16px or larger.
+2. **Loud only where it matters.** On any screen, the thing the person should act on (the search field, the current question, the answer) is the only thing with color and weight. Everything else is quiet text on white.
+3. **Calm first, then specific.** A new visitor sees a welcome, never a warning. Alarm colors appear only on a real result, and always say what to do next.
+4. **Plain words.** Write the way a friend who knows the rules would talk. If a word needs explaining, replace it.
+5. **Honest, never falsely reassuring.** Say "No problems found", not "Safe". Say how far back the records go when they don't go back far enough.
+6. **Thumb-sized.** Buttons and options are at least 48px tall. Body text is 16px or larger.
 
 ## Voice
 
@@ -39,12 +40,15 @@ Every result ends with what to do, as numbered steps, most important first, four
 
 ## Color
 
-- The ground is `cloud`; cards are `surface` with `shadow-1` and no border.
-- `blueberry` is the brand. Use it for the primary action, links, and the highlighted half of a hero headline. One primary button per view.
-- `butter` is the hang tag. Use it sparingly: kicker pills, the featured ribbon, the button on a blueberry banner. Text on it is `on-butter`.
-- **Status colors are for results only.** `good`, `check` and `stop` never decorate. Each always appears with an icon and words, on its `-soft` background or on `surface`. `good` is a teal, not a green, so it stays distinct from `stop` for color-blind readers.
-- While Passdown is still asking questions, the card is neutral `blueberry-soft`. An unanswered question is not a warning.
-- Text is `ink` or `ink-muted` on every ground. Never set text in a status color on a different status tint.
+Passdown is light only. There is no dark theme: the page stays white whatever the device is set to.
+
+- The ground is white (`cloud`). Cards are the same white, set apart by a hairline (`shadow-1`, a one-pixel `line` outline). No drop shadows on cards, and no large dark or saturated blocks anywhere.
+- `blueberry` is saved for what people act on: the search field's border, the current question's border, the one primary button, and links. The search field and the current question also carry `focus-ring`, a soft `blueberry-soft` halo. Nothing else gets a halo.
+- One primary button per view. Once a result is showing, the search field steps back to a plain outlined field with a quiet button.
+- `butter` appears only in the logo's eyelet and the featured-plan ribbon.
+- **Status colors are for results only.** `good`, `check` and `stop` never decorate. Each always appears with an icon and words, on its `-soft` background or on white. `good` is a teal, not a green, so it stays distinct from `stop` for color-blind readers.
+- While Passdown is still asking questions there is no tinted card at all: a small line says "2 quick questions" and the question card carries the emphasis. An unanswered question is not a warning.
+- Text is `ink` or `ink-muted` on every ground.
 
 ## Type
 
@@ -56,13 +60,13 @@ Every result ends with what to do, as numbered steps, most important first, four
 ## Shape and space
 
 - Rounded and soft: cards `radius-md`, the verdict and question cards `radius-lg`, anything tappable in a row `radius-pill`.
-- One calm column. Results sit in a 720px column; landing pages may use two columns that stack on a phone.
+- One centered column with generous white space. Landing pages center a headline, the search field and nothing that competes with it. Results sit in a 720px column.
 - Space sections with `space-8`, cards with `space-4`, and pad cards with `space-5`.
 - Motion is one soft rise when a result appears. Nothing else moves, and nothing moves under reduced motion.
 
 ## The hang tag
 
-The brand shape is the paper tag a consignment sale ties to an item: a rounded card with a punched hole. It appears in the logo, and as tilted cards in a hero showing sample results. Use two or three tags, tilted between 2 and 5 degrees, one of them `butter`. Never use the tag shape for real results or controls.
+The brand shape is the paper tag a consignment sale ties to an item: a rounded shape with a punched hole. It lives in the logo and on this system's cover. It is not used as decoration inside the product.
 
 ## Logo
 
@@ -77,6 +81,7 @@ Line icons, 2.2px stroke, round caps, drawn on a 24px grid, in the current text 
 - Don't open any screen with a form or with a sample warning.
 - Don't use red, amber or teal for anything that isn't a result.
 - Don't use left-border accent stripes, gradients, uppercase mono labels or more than one primary button.
+- Don't add a dark theme, dark panels or full-color banners. Emphasis comes from the blueberry outline and halo, not from filled blocks.
 - Don't say an item is safe, certified or approved.
 
 ## Research behind the system

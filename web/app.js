@@ -228,35 +228,18 @@
         <div class="hero-copy">
           <span class="kicker">Free safety check for hand-me-downs</span>
           <h1>Buying it used? <em>Check it first.</em></h1>
-          <p class="lead">Type what it is. In a few seconds you'll know if it's been recalled, banned or past its date, and what to do about it.</p>
+          <p class="lead">Type what it is. In a few seconds you'll know if it's been recalled, banned or past its date.</p>
           ${searchForm("", true)}
-          <div class="examples"><span>Popular:</span>${EXAMPLES.map((e) => `<button type="button" class="chip" data-example="${esc(e)}">${esc(e)}</button>`).join("")}</div>
+          <div class="examples"><span>Try:</span>${EXAMPLES.map((e) => `<button type="button" class="chip" data-example="${esc(e)}">${esc(e)}</button>`).join("")}</div>
           <ul class="reassure"><li>${icon("ok", 18)}Free for families</li><li>${icon("ok", 18)}No sign-up</li><li>${icon("ok", 18)}Official recall data</li></ul>
-        </div>
-        <div class="hero-art" aria-hidden="true">
-          <div class="tagcard t1"><b>${icon("ok", 22)}No problems found</b><span>Stroller · made 2024</span></div>
-          <div class="tagcard t2"><b>One thing to check first</b><span>Car seat · expiry date</span></div>
-          <div class="tagcard t3"><b>${icon("stop", 22)}This one's been recalled</b><span>Baby swing · free fix available</span></div>
         </div>
       </section>
       <section class="how" aria-label="How it works">
-        <div class="panel"><div class="n">1</div><h3>Tell us what it is</h3><p>The brand and the product name are enough to start.</p></div>
-        <div class="panel"><div class="n">2</div><h3>Answer a question or two</h3><p>Like when it was made. Tap “I don't know” whenever you need to.</p></div>
-        <div class="panel"><div class="n">3</div><h3>Get a clear answer</h3><p>Plain words, the reasons behind them, and what to do next.</p></div>
+        <div class="step"><span class="n">1</span><h3>Tell us what it is</h3><p>The brand and product name are enough.</p></div>
+        <div class="step"><span class="n">2</span><h3>Answer a question or two</h3><p>Tap “I don't know” whenever you need to.</p></div>
+        <div class="step"><span class="n">3</span><h3>Get a clear answer</h3><p>In plain words, with what to do next.</p></div>
       </section>
-      <section class="section">
-        <h2>Four checks in one go</h2>
-        <div class="covers">
-          <div class="cover"><span class="bubble">${icon("tag", 22)}</span><h3>Recalls</h3><p>Matched against CPSC, NHTSA and FDA recall records.</p></div>
-          <div class="cover"><span class="bubble">${icon("ban", 22)}</span><h3>Banned products</h3><p>Drop-side cribs, inclined sleepers, padded bumpers and more.</p></div>
-          <div class="cover"><span class="bubble">${icon("clock", 22)}</span><h3>Expiry dates</h3><p>Car seats expire. We work it out from the label.</p></div>
-          <div class="cover"><span class="bubble">${icon("shield", 22)}</span><h3>Hidden history</h3><p>A crashed car seat or helmet shouldn't be used again.</p></div>
-        </div>
-      </section>
-      <section class="banner">
-        <div><h2>Running a kids' consignment sale?</h2><p>Paste your intake list and get a pull list in minutes.</p></div>
-        <a class="btn" href="#sales">See how it works for sales</a>
-      </section>`;
+      <p class="aside-link">Running a kids' consignment sale? <a href="#sales">See Passdown for sales</a></p>`;
     $("#searchForm").addEventListener("submit", (e) => { e.preventDefault(); startCheck($("#q").value); });
     $$("[data-example]").forEach((b) => b.addEventListener("click", () => startCheck(b.dataset.example)));
   }
@@ -493,20 +476,15 @@
           <div class="hero-copy">
             <span class="kicker">For consignment sales, thrift and resale stores</span>
             <h1>Know what to pull <em>before the doors open.</em></h1>
-            <p class="lead">Paste your intake list. Passdown tells you which items can't be sold and why, writes the notes to consignors, and keeps watching what you sold.</p>
+            <p class="lead">Paste your intake list. Passdown tells you which items can't be sold and why, and keeps watching what you sold.</p>
             <div class="row"><a class="btn" href="#signin">Start free with 150 items</a><a class="btn quiet" href="#pricing">See pricing</a></div>
             <ul class="reassure"><li>${icon("ok", 18)}No card needed</li><li>${icon("ok", 18)}Works with your tagging software</li></ul>
           </div>
-          <div class="hero-art" aria-hidden="true">
-            <div class="tagcard t1"><b>${icon("stop", 22)}9 items pulled</b><span>6 recalled · 2 banned · 1 expired</span></div>
-            <div class="tagcard t2"><b>3 for you to decide</b><span>A quick look at the label settles it</span></div>
-            <div class="tagcard t3"><b>${icon("ok", 22)}438 OK to sell</b><span>And watched for recalls after the sale</span></div>
-          </div>
         </section>
         <section class="how" aria-label="How it works">
-          <div class="panel"><div class="n">1</div><h3>Paste your list</h3><p>Export it from your tagging software, or paste it from a spreadsheet.</p></div>
-          <div class="panel"><div class="n">2</div><h3>Pull what's flagged</h3><p>Recalled, banned and expired items are pulled for you, each with its reason.</p></div>
-          <div class="panel"><div class="n">3</div><h3>Stay covered</h3><p>If something you sold is recalled later, you get an alert naming the item and the consignor.</p></div>
+          <div class="step"><span class="n">1</span><h3>Paste your list</h3><p>Straight from a spreadsheet or your tagging software.</p></div>
+          <div class="step"><span class="n">2</span><h3>Pull what's flagged</h3><p>Recalled, banned and expired items, each with its reason.</p></div>
+          <div class="step"><span class="n">3</span><h3>Stay covered</h3><p>Get an alert if something you sold is recalled later.</p></div>
         </section>`;
       return;
     }

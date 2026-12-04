@@ -1,199 +1,172 @@
 {
  "name": "Passdown",
- "version": 1,
+ "version": 2,
  "color": {
   "themes": [
    {
     "id": "light",
     "name": "Light"
-   },
-   {
-    "id": "dark",
-    "name": "Dark"
    }
   ],
   "tokens": [
    {
     "name": "cloud",
     "value": {
-     "light": "#f5f6fb",
-     "dark": "#10142a"
+     "light": "#ffffff"
     },
-    "usage": "Page background. Never pure white: the faint blue tint is what makes white cards lift."
+    "usage": "Page background: plain white."
    },
    {
     "name": "surface",
     "value": {
-     "light": "#ffffff",
-     "dark": "#191e3a"
+     "light": "#ffffff"
     },
-    "usage": "Cards, inputs and anything a person reads or taps."
+    "usage": "Cards and inputs. Same white as the page; a hairline in `line` sets a card apart."
    },
    {
     "name": "sunk",
     "value": {
-     "light": "#eceef7",
-     "dark": "#141833"
+     "light": "#f6f7fa"
     },
-    "usage": "Quiet fills inside a card, such as a recall detail block."
+    "usage": "Quiet fills inside a card, such as a recall detail block, and the demo strip."
    },
    {
     "name": "line",
     "value": {
-     "light": "#dce0ee",
-     "dark": "#2c3358"
+     "light": "#e4e7ee"
     },
-    "usage": "Hairlines and resting borders. Decorative only."
+    "usage": "Hairlines: card outlines, dividers, quiet button borders. Decorative only."
    },
    {
     "name": "line-strong",
     "value": {
-     "light": "#7e86a6",
-     "dark": "#7078a0"
+     "light": "#8a90a6"
     },
-    "usage": "Input borders. 3:1 or better on surface and cloud."
+    "usage": "Input and option borders. 3:1 or better on white."
    },
    {
     "name": "ink",
     "value": {
-     "light": "#1a1f3d",
-     "dark": "#eef0fa"
+     "light": "#171c33"
     },
-    "usage": "All body text and headings, on cloud, surface, sunk and every -soft color."
+    "usage": "All body text and headings, on white, sunk and every -soft color."
    },
    {
     "name": "ink-muted",
     "value": {
-     "light": "#565d7c",
-     "dark": "#a6adc8"
+     "light": "#5b6178"
     },
-    "usage": "Secondary text on cloud, surface, sunk and every -soft color. 4.5:1 or better on each."
+    "usage": "Secondary text on white, sunk and every -soft color. 4.5:1 or better on each."
    },
    {
     "name": "blueberry",
     "value": {
-     "light": "#3f51d9",
-     "dark": "#8e9bff"
+     "light": "#3f51d9"
     },
-    "usage": "The brand color. Primary buttons, links, the highlighted half of a headline, numbered steps. Text in this color reads on cloud, surface and blueberry-soft."
+    "usage": "The brand color, saved for what people act on: the search field's border, the current question's border, the primary button, links, and the highlighted half of a hero headline."
    },
    {
     "name": "blueberry-deep",
     "value": {
-     "light": "#2f3eb5",
-     "dark": "#a9b3ff"
+     "light": "#2f3eb5"
     },
     "usage": "Hover and pressed state of blueberry."
    },
    {
     "name": "blueberry-soft",
     "value": {
-     "light": "#e7eafc",
-     "dark": "#252c5a"
+     "light": "#eef0fe"
     },
-    "usage": "Tint behind icons, the current nav item, and the neutral 'asking' card."
+    "usage": "The soft ring around the search field and the current question, the tint behind icons, the current nav item, kicker pills."
    },
    {
     "name": "on-blueberry",
     "value": {
-     "light": "#ffffff",
-     "dark": "#10142a"
+     "light": "#ffffff"
     },
     "usage": "Text and icons on blueberry and blueberry-deep."
    },
    {
     "name": "butter",
     "value": {
-     "light": "#ffd75e",
-     "dark": "#ffd75e"
+     "light": "#ffd75e"
     },
-    "usage": "The hang tag. Kicker pills, the featured-plan ribbon, the call-to-action on a blueberry banner. Never a status."
+    "usage": "The eyelet in the logo and the featured-plan ribbon. Nothing else. Never a status."
    },
    {
     "name": "butter-soft",
     "value": {
-     "light": "#fff3c9",
-     "dark": "#3d3415"
+     "light": "#fff6d6"
     },
-    "usage": "Low-key notices such as the demo strip."
+    "usage": "Reserved. Not used in the product today."
    },
    {
     "name": "on-butter",
     "value": {
-     "light": "#2b2408",
-     "dark": "#2b2408"
+     "light": "#2b2408"
     },
     "usage": "Text on butter."
    },
    {
     "name": "good",
     "value": {
-     "light": "#0f766e",
-     "dark": "#5fd3c4"
+     "light": "#0f766e"
     },
     "usage": "'No problems found'. A teal, kept off the red-green axis so it stays distinct for color-blind readers. Text and icons on surface and good-soft."
    },
    {
     "name": "good-soft",
     "value": {
-     "light": "#dcf3ef",
-     "dark": "#12332f"
+     "light": "#e6f6f3"
     },
     "usage": "Background of a good verdict card and pill."
    },
    {
     "name": "check",
     "value": {
-     "light": "#94570a",
-     "dark": "#f3b95a"
+     "light": "#94570a"
     },
     "usage": "'Check first'. Text and icons on surface and check-soft."
    },
    {
     "name": "check-soft",
     "value": {
-     "light": "#fff0d2",
-     "dark": "#3a2a0e"
+     "light": "#fff5e0"
     },
     "usage": "Background of a check verdict card and pill."
    },
    {
     "name": "stop",
     "value": {
-     "light": "#bf2a1d",
-     "dark": "#ff8e80"
+     "light": "#bf2a1d"
     },
     "usage": "'Don't use or sell'. Text and icons on surface and stop-soft. Only ever for a real stop."
    },
    {
     "name": "stop-soft",
     "value": {
-     "light": "#fde7e3",
-     "dark": "#3d1a16"
+     "light": "#fdeeeb"
     },
     "usage": "Background of a stop verdict card and pill."
    },
    {
     "name": "fill-good",
     "value": {
-     "light": "#1c9c8e",
-     "dark": "#3fb8a9"
+     "light": "#1c9c8e"
     },
     "usage": "Bar segment for 'OK to sell' in charts. Always beside a label."
    },
    {
     "name": "fill-check",
     "value": {
-     "light": "#e8a116",
-     "dark": "#d9940f"
+     "light": "#e8a116"
     },
     "usage": "Bar segment for 'to decide' in charts. Always beside a label."
    },
    {
     "name": "fill-stop",
     "value": {
-     "light": "#d8402f",
-     "dark": "#e5584a"
+     "light": "#d8402f"
     },
     "usage": "Bar segment for 'pulled' in charts, and the unread-alert badge."
    }
@@ -243,7 +216,7 @@
       "fontWeight": 700,
       "letterSpacing": "-0.015em",
       "usage": "Section headings.",
-      "sample": "Four checks in one go"
+      "sample": "Questions"
      },
      {
       "name": "card-title",
@@ -325,7 +298,7 @@
    {
     "name": "space-6",
     "value": "32px",
-    "usage": "Banner padding; between a hero's columns."
+    "usage": "Between the steps on a landing page."
    },
    {
     "name": "space-7",
@@ -354,7 +327,7 @@
    {
     "name": "radius-lg",
     "value": "24px",
-    "usage": "The verdict card, question card, hang tags, banners, dialogs."
+    "usage": "The verdict card, question card and dialogs."
    },
    {
     "name": "radius-pill",
@@ -368,18 +341,23 @@
    {
     "name": "shadow-1",
     "value": {
-     "light": "0 1px 2px rgba(26, 31, 61, 0.06), 0 4px 14px rgba(26, 31, 61, 0.06)",
-     "dark": "0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 14px rgba(0, 0, 0, 0.25)"
+     "light": "0 0 0 1px #e4e7ee"
     },
-    "usage": "Resting cards. Cards have a shadow and no border."
+    "usage": "The card outline: a one-pixel hairline in the `line` color. Cards are outlined, not lifted."
    },
    {
     "name": "shadow-2",
     "value": {
-     "light": "0 2px 6px rgba(26, 31, 61, 0.08), 0 18px 40px rgba(26, 31, 61, 0.12)",
-     "dark": "0 2px 6px rgba(0, 0, 0, 0.35), 0 18px 40px rgba(0, 0, 0, 0.4)"
+     "light": "0 2px 6px rgba(23, 28, 51, 0.06), 0 18px 40px rgba(23, 28, 51, 0.1)"
     },
-    "usage": "Floating things only: hang tags in a hero, dialogs, toasts."
+    "usage": "Floating things only: dialogs and toasts."
+   },
+   {
+    "name": "focus-ring",
+    "value": {
+     "light": "0 0 0 6px #eef0fe"
+    },
+    "usage": "The soft halo around the search field and the current question card, the two things a person should look at first."
    }
   ]
  }
